@@ -33,7 +33,12 @@ export const formatDateTime = (d: Date) => dateTimeFmt.format(d);
 export const formatWindow = (w: { start: Date; end: Date }) =>
   `${formatDateTime(w.start)} → ${formatDateTime(w.end)}`;
 
+/** "10–20 mm", ή "−2 έως 1 °C" όταν υπάρχει αρνητικό (το "−2–1" μπερδεύει). */
 export const formatRange = (r: readonly [number, number], unit: string) =>
-  r[0] === r[1] ? `${r[0]} ${unit}` : `${r[0]}–${r[1]} ${unit}`;
+  r[0] === r[1]
+    ? `${formatNumber(r[0])} ${unit}`
+    : r[0] < 0 || r[1] < 0
+      ? `${formatNumber(r[0])} έως ${formatNumber(r[1])} ${unit}`
+      : `${formatNumber(r[0])}–${formatNumber(r[1])} ${unit}`;
 
 export const yearOf = (d: Date) => Number(new Intl.DateTimeFormat("en", { timeZone: TZ, year: "numeric" }).format(d));

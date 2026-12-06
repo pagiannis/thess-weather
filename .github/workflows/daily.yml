@@ -1,4 +1,4 @@
-# Κάθε πρωί: η 4ήμερη πρόγνωση (Open-Meteo) και οι μετρήσεις που έφτασαν (Meteostat) γίνονται commit στο data/.
+# Κάθε πρωί: η 4ήμερη πρόγνωση (Open-Meteo) γίνεται commit στο data/.
 # Το push ξαναχτίζει το site στο Vercel.
 name: Καθημερινά δεδομένα
 
@@ -29,16 +29,8 @@ jobs:
 
       - run: npm ci
 
-      # Τα δύο βήματα είναι ανεξάρτητα: αν πέσει το ένα, το άλλο γίνεται κανονικά commit.
       - name: Πρόγνωση
-        id: forecast
-        continue-on-error: true
         run: npm run pipeline:forecast
-
-      - name: Μετρήσεις
-        id: observations
-        continue-on-error: true
-        run: npm run pipeline:observations
 
       - name: Έλεγχος δεδομένων
         run: npm run data:check
@@ -61,10 +53,3 @@ jobs:
           git commit -m "data: $(TZ=Europe/Athens date +%F)"
           git pull --rebase
           git push
-
-      # Κόκκινο run (και email από το GitHub) αν απέτυχε κάποιο από τα δύο βήματα.
-      - name: Αποτυχία βήματος
-        if: steps.forecast.outcome == 'failure' || steps.observations.outcome == 'failure'
-        run: |
-          echo "::error::Πρόγνωση: ${{ steps.forecast.outcome }}, μετρήσεις: ${{ steps.observations.outcome }}"
-          exit 1

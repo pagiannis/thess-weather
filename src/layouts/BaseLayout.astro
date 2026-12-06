@@ -8,7 +8,7 @@ interface Props {
   wide?: boolean;
 }
 
-const { title, wide = false, description = "Ερασιτεχνικό ημερολόγιο κακοκαιριών για τη Θεσσαλονίκη: η 4ήμερη πρόγνωση κάθε μέρας και πόσο πέτυχε." } =
+const { title, wide = false, description = "Ερασιτεχνικό ημερολόγιο κακοκαιριών για τη Θεσσαλονίκη: η 4ήμερη πρόγνωση και τα επεισόδια μέρα με τη μέρα." } =
   Astro.props;
 const siteName = "Καιρός Θεσσαλονίκης";
 const fullTitle = title === siteName ? title : `${title} · ${siteName}`;
@@ -16,7 +16,6 @@ const fullTitle = title === siteName ? title : `${title} · ${siteName}`;
 const nav = [
   { href: "/", label: "Αρχική" },
   { href: "/archive", label: "Αρχείο" },
-  { href: "/scorecard", label: "Ευστοχία" },
   { href: "/about", label: "Σχετικά" },
 ];
 const path = Astro.url.pathname.replace(/\/$/, "") || "/";
@@ -60,8 +59,7 @@ const path = Astro.url.pathname.replace(/\/$/, "") || "/";
       <p class="footer-credits">
         Πρόγνωση: <a href="https://open-meteo.com/" rel="noopener">Open-Meteo</a>{" "}
         (<a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener license">CC BY 4.0</a>), μοντέλα ECMWF,
-        GFS και ICON. Μετρήσεις: <a href="https://meteostat.net/" rel="noopener">Meteostat</a>{" "}
-        (<a href="https://creativecommons.org/licenses/by-nc/4.0/" rel="noopener license">CC BY-NC 4.0</a>).
+        GFS και ICON.
       </p>
     </footer>
   </body>

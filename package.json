@@ -14,9 +14,7 @@
     "astro": "astro",
     "new": "node scripts/new-event.mjs",
     "pipeline:forecast": "node scripts/pipeline/forecast.ts",
-    "pipeline:observations": "node scripts/pipeline/observations.ts",
-    "data:check": "node scripts/pipeline/check.ts",
-    "backtest": "node scripts/pipeline/backtest.ts"
+    "data:check": "node scripts/pipeline/check.ts"
   },
   "dependencies": {
     "@astrojs/check": "^0.9.12",

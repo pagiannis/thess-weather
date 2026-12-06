@@ -7,16 +7,15 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import type { z } from "zod";
-import { ForecastFileSchema, ObservationFileSchema, type ForecastFile, type ObservationFile } from "./schemas.ts";
+import { ForecastFileSchema, type ForecastFile } from "./schemas.ts";
 
 const FILE_RE = /^(\d{4}-\d{2}-\d{2})\.json$/;
 
 export const dataDir = () => resolve(process.env.DATA_DIR ?? join(process.cwd(), "data"));
 export const forecastPath = (date: string) => join(dataDir(), "forecasts", `${date}.json`);
-export const observationPath = (date: string) => join(dataDir(), "observations", `${date}.json`);
 
 /** Διαβάζει και ελέγχει όλα τα αρχεία ενός φακέλου. Ένα χαλασμένο αρχείο σταματά το build. */
-function readAll<T extends z.ZodType>(kind: "forecasts" | "observations", schema: T): { date: string; data: z.infer<T> }[] {
+function readAll<T extends z.ZodType>(kind: "forecasts", schema: T): { date: string; data: z.infer<T> }[] {
   const dir = join(dataDir(), kind);
   if (!existsSync(dir)) return [];
   return readdirSync(dir)
@@ -39,14 +38,6 @@ export function getForecasts(): ForecastFile[] {
     if (data.issuedAt.slice(0, 10) !== date) {
       throw new Error(`forecasts/${date}.json: το issuedAt (${data.issuedAt}) είναι άλλης μέρας`);
     }
-    return data;
-  });
-}
-
-/** Όλες οι μετρήσεις, παλαιότερη πρώτη. */
-export function getObservations(): ObservationFile[] {
-  return readAll("observations", ObservationFileSchema).map(({ date, data }) => {
-    if (data.date !== date) throw new Error(`observations/${date}.json: το date είναι ${data.date}`);
     return data;
   });
 }

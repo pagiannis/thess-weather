@@ -3,7 +3,7 @@ import { render } from "astro:content";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import StatusBadge from "@/components/StatusBadge.astro";
 import HazardList from "@/components/HazardList.astro";
-import ForecastVsOutcome from "@/components/ForecastVsOutcome.astro";
+import ForecastSummary from "@/components/ForecastSummary.astro";
 import { getEvents, type WeatherEvent } from "@/lib/events";
 import { formatDateTime, formatWindow } from "@/lib/format";
 
@@ -37,7 +37,7 @@ const { Content } = await render(event);
 
     {cover && <img class="cover" src={cover} alt="" />}
 
-    <ForecastVsOutcome event={event} />
+    <ForecastSummary forecast={event.data.forecast} />
 
     <div class="prose">
       <Content />

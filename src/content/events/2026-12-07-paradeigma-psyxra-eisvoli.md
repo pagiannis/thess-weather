@@ -32,4 +32,4 @@ forecast:
 
 ## Απολογισμός
 
-*(Συμπληρώνεται μετά το επεισόδιο. Μαζί του βάλε στο frontmatter `outcome` και `status: verified`.)*
+*(Συμπληρώνεται μετά το επεισόδιο. Μαζί του βάλε στο frontmatter `status: verified`.)*

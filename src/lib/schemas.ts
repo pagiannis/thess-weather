@@ -9,7 +9,7 @@ import { addDaysIso } from "./dates.ts";
 export const MODELS = ["ecmwf", "gfs", "icon"] as const;
 export type Model = (typeof MODELS)[number];
 
-/** Οι μετρήσιμες παράμετροι, ίδιες σε πρόγνωση και μέτρηση. Labels/μονάδες: `METRICS` στο `labels.ts`. */
+/** Οι παράμετροι της πρόγνωσης. Labels/μονάδες: `METRICS` στο `labels.ts`. */
 export const METRIC_KEYS = ["rainMm", "maxGustKmh", "minTempC", "maxTempC"] as const;
 export type MetricKey = (typeof METRIC_KEYS)[number];
 
@@ -21,7 +21,7 @@ const isoDate = z.iso.date();
 /** `null` = η τιμή δεν υπάρχει. Ποτέ 0 στη θέση του κενού. */
 const value = z.number().nullable();
 
-/** Μία τιμή ανά παράμετρο. Κοινό σχήμα για ένα μοντέλο και για μία μέτρηση. */
+/** Μία τιμή ανά παράμετρο, για ένα μοντέλο. */
 export const DailyValuesSchema = z.strictObject({
   rainMm: value,
   maxGustKmh: value,
@@ -74,22 +74,3 @@ export const ForecastFileSchema = z
     }
   });
 export type ForecastFile = z.infer<typeof ForecastFileSchema>;
-
-/** Από πού προήλθε κάθε τιμή μέτρησης (π.χ. "ghcnh metar"). `null` όταν η τιμή λείπει. */
-const SourcesSchema = z.strictObject({
-  rainMm: z.string().nullable(),
-  maxGustKmh: z.string().nullable(),
-  minTempC: z.string().nullable(),
-  maxTempC: z.string().nullable(),
-});
-
-/** `data/observations/YYYY-MM-DD.json`: τι μέτρησε ο σταθμός εκείνη τη μέρα. Μόνο μετρήσεις, χωρίς τιμές μοντέλου. */
-export const ObservationFileSchema = z.strictObject({
-  date: isoDate,
-  station: z.strictObject({ id: z.string().min(1), name: z.string().min(1) }),
-  fetchedAt: z.iso.datetime({ offset: true }),
-  ...DailyValuesSchema.shape,
-  sources: SourcesSchema,
-});
-export type ObservationFile = z.infer<typeof ObservationFileSchema>;
-

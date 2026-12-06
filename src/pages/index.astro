@@ -1,45 +1,28 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import EventCard from "@/components/EventCard.astro";
-import EpisodeCard from "@/components/EpisodeCard.astro";
 import ForecastStrip from "@/components/ForecastStrip.astro";
-import { getForecasts, getObservations } from "@/lib/data";
-import { athensDate } from "@/lib/dates";
+import { getLatestForecast } from "@/lib/data";
 import { getEvents, activeEvents, verifiedEvents } from "@/lib/events";
 import { formatDateTime } from "@/lib/format";
-import { buildScorecard } from "@/lib/scoring";
-import { THRESHOLDS_FINAL } from "@/lib/thresholds";
-import { findEpisodes, outlook, verifyDays } from "@/lib/verification";
+import { outlook } from "@/lib/outlook";
 
-const forecasts = getForecasts();
-const latest = forecasts.at(-1);
+const latest = getLatestForecast();
 const nextDays = latest ? outlook(latest) : [];
-const episodes = THRESHOLDS_FINAL
-  ? findEpisodes(verifyDays(forecasts, getObservations()), athensDate()).slice(-4).reverse()
-  : [];
 
 const events = await getEvents();
 const [next, ...otherActive] = activeEvents(events);
 const verified = verifiedEvents(events);
 const recent = verified.slice(0, 6);
-const card = buildScorecard(verified);
 ---
 
 <BaseLayout title="Καιρός Θεσσαλονίκης" wide>
   <section class="intro">
     <h1>Κακοκαιρίες στη Θεσσαλονίκη</h1>
     <p class="lede">
-      Κάθε πρωί κρατάω την πρόγνωση τριών μοντέλων για τις επόμενες 4 μέρες. Όταν περάσει η μέρα, τη συγκρίνω με ό,τι
-      μέτρησε ο σταθμός. Έτσι φαίνεται πόσο πετυχαίνει η πρόγνωση 4, 3, 2 και 1 μέρα πριν.
+      Κάθε πρωί κρατάω την πρόγνωση τριών μοντέλων για τις επόμενες 4 μέρες. Όταν έρχεται κακοκαιρία, ανοίγει ένα
+      επεισόδιο και γράφω πώς εξελίσσεται, μέρα με τη μέρα.
     </p>
-    {
-      card.score !== null && (
-        <p class="score">
-          Μέχρι τώρα πέτυχα το <strong>{Math.round(card.score * 100)}%</strong> σε {card.total}{" "}
-          {card.total === 1 ? "κλεισμένο επεισόδιο" : "κλεισμένα επεισόδια"}. <a href="/scorecard">Δες την ευστοχία</a>
-        </p>
-      )
-    }
   </section>
 
   <section aria-labelledby="next-title">
@@ -56,7 +39,7 @@ const card = buildScorecard(verified);
     {
       latest ? (
         <>
-          <ForecastStrip days={nextDays} showHazards={THRESHOLDS_FINAL} />
+          <ForecastStrip days={nextDays} />
           <p class="note">
             Κάθε λωρίδα πηγαίνει από τη χαμηλότερη ως την ψηλότερη τιμή των ECMWF, GFS και ICON. Όσο πιο φαρδιά, τόσο
             περισσότερο διαφωνούν τα μοντέλα.
@@ -67,22 +50,6 @@ const card = buildScorecard(verified);
       )
     }
   </section>
-
-  {
-    episodes.length > 0 && (
-      <section aria-labelledby="episodes-title">
-        <div class="section-head">
-          <h2 id="episodes-title">Πρόσφατα επεισόδια</h2>
-          <a href="/scorecard">Ευστοχία ανά μέρες πριν</a>
-        </div>
-        <div class="card-grid">
-          {episodes.map((e) => (
-            <EpisodeCard episode={e} />
-          ))}
-        </div>
-      </section>
-    )
-  }
 
   <section aria-labelledby="active-title">
     <h2 id="active-title">Ανοιχτά επεισόδια</h2>
@@ -139,9 +106,6 @@ const card = buildScorecard(verified);
     margin: 0;
     color: var(--muted);
     font-size: 1.05rem;
-  }
-  .score {
-    margin: 1rem 0 0;
   }
   .issued,
   .note {

@@ -6,11 +6,11 @@
 import RangeGauge from "./RangeGauge.astro";
 import { formatDay } from "@/lib/format";
 import { HAZARD_LABEL, METRICS, METRIC_SHORT, type MetricKey } from "@/lib/labels";
-import type { OutlookDay, Range } from "@/lib/verification";
+import type { OutlookDay, Range } from "@/lib/outlook";
 
 interface Props {
   days: OutlookDay[];
-  /** Σκούρα κάρτα και φαινόμενα για τις μέρες που ξεπερνούν τα όρια. Μόνο όταν τα όρια είναι τελικά. */
+  /** Σκούρα κάρτα και φαινόμενα για τις μέρες που ξεπερνούν τα όρια. */
   showHazards?: boolean;
 }
 

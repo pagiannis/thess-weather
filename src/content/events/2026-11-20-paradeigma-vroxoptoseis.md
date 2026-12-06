@@ -12,12 +12,6 @@ forecast:
   maxGustKmh: [50, 65]
   confidence: medium
   sources: [meteo.gr, ECMWF, GFS]
-outcome:
-  rainMm: 38.4
-  maxGustKmh: 72
-  station: "meteo.gr — Helexpo"
-  verdict: partial
-  notes: "Η βροχή έπεσε μέσα στο εύρος, οι ριπές ξεπέρασαν την πρόγνωση."
 ---
 
 > ⚠️ Τα νούμερα εδώ είναι εικονικά. Το αρχείο υπάρχει μόνο για να δεις πώς φαίνεται ένα επεισόδιο.

@@ -1,8 +1,7 @@
 ---
 import RangeGauge from "./RangeGauge.astro";
 import { formatWindow } from "@/lib/format";
-import { HAZARD_LABEL, STATUS_LABEL, VERDICT_LABEL } from "@/lib/labels";
-import { compareMetrics } from "@/lib/scoring";
+import { HAZARD_LABEL, METRICS, STATUS_LABEL } from "@/lib/labels";
 import type { WeatherEvent } from "@/lib/events";
 
 interface Props {
@@ -12,12 +11,15 @@ interface Props {
 }
 
 const { event, lead = false } = Astro.props;
-const { title, summary, status, window, hazards, outcome, draft } = event.data;
+const { title, summary, status, window, hazards, forecast, draft } = event.data;
 
 const open = status !== "verified";
 const tone = open ? "storm" : "light";
 
-const gauges = compareMetrics(event).filter((r) => r.forecast !== undefined);
+const gauges = METRICS.flatMap((m) => {
+  const range = forecast[m.key];
+  return range ? [{ ...m, range }] : [];
+});
 const shownGauges = lead ? gauges : gauges.slice(0, 2);
 
 const hazardText = hazards
@@ -27,20 +29,8 @@ const hazardText = hazards
 
 <article class:list={["event-card", tone, { lead }]}>
   <p class="status">
-    {
-      open ? (
-        <>
-          <span class:list={["status-name", status]}>{STATUS_LABEL[status]}</span>
-          <span
-            class="rel"
-            data-start={window.start.toISOString()}
-            data-end={window.end.toISOString()}
-          />
-        </>
-      ) : (
-        <span class:list={["verdict", outcome!.verdict]}>{VERDICT_LABEL[outcome!.verdict]}</span>
-      )
-    }
+    <span class:list={["status-name", status]}>{STATUS_LABEL[status]}</span>
+    {open && <span class="rel" data-start={window.start.toISOString()} data-end={window.end.toISOString()} />}
     {draft && <span class="draft">πρόχειρο</span>}
   </p>
 
@@ -53,7 +43,7 @@ const hazardText = hazards
     shownGauges.length > 0 && (
       <div class="gauges">
         {shownGauges.map((g) => (
-          <RangeGauge label={g.label} unit={g.unit} range={g.forecast!} actual={g.actual} tone={tone} />
+          <RangeGauge label={g.label} unit={g.unit} range={g.range} tone={tone} />
         ))}
       </div>
     )
@@ -159,12 +149,6 @@ const hazardText = hazards
   }
   .storm .status-name { color: var(--storm-signal); }
   .rel { margin-left: -0.5rem; }
-
-  .verdict { font-weight: 650; }
-  .verdict.hit { color: var(--verified); }
-  .verdict.partial { color: var(--signal-text); }
-  .verdict.miss,
-  .verdict.overforecast { color: var(--ongoing); }
 
   .draft {
     border: 1px dashed currentColor;
