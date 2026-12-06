@@ -1,20 +1,31 @@
 {
   "name": "thess-weather",
   "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
   "scripts": {
     "dev": "astro dev",
     "build": "astro check && astro build",
     "preview": "astro preview",
     "check": "astro check",
     "astro": "astro",
-    "new": "node scripts/new-event.mjs"
+    "new": "node scripts/new-event.mjs",
+    "pipeline:forecast": "node scripts/pipeline/forecast.ts",
+    "pipeline:observations": "node scripts/pipeline/observations.ts",
+    "data:check": "node scripts/pipeline/check.ts",
+    "backtest": "node scripts/pipeline/backtest.ts"
   },
   "dependencies": {
     "@astrojs/check": "^0.9.12",
     "@fontsource-variable/commissioner": "^5.3.0",
     "astro": "^7.4.14",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "zod": "^4.6.7"
   },
-  "private": true,
-  "type": "module"
+  "devDependencies": {
+    "@types/node": "^24.19.4"
+  }
 }

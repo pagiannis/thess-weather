@@ -9,18 +9,28 @@ interface Props {
   range: readonly [number, number];
   actual?: number;
   tone?: "light" | "storm";
+  /** Κοινή κλίμακα `[min, max]`, ώστε πολλές μπάρες δίπλα-δίπλα να συγκρίνονται. Χωρίς αυτήν, η κλίμακα είναι αυτόματη. */
+  domain?: readonly [number, number];
 }
 
-const { label, unit, range, actual, tone = "light" } = Astro.props;
+const { label, unit, range, actual, tone = "light", domain } = Astro.props;
 const [lo, hi] = range;
 
 const minV = Math.min(lo, actual ?? lo);
 const maxV = Math.max(hi, actual ?? hi);
-const span = maxV - minV || Math.max(Math.abs(maxV), 1);
-const pad = span * 0.35;
-let dMin = minV - pad;
-const dMax = maxV + pad;
-if (minV >= 0) dMin = Math.max(0, dMin); // βροχή/άνεμος δεν πάνε κάτω από 0
+let dMin: number;
+let dMax: number;
+if (domain) {
+  dMin = Math.min(domain[0], minV);
+  dMax = Math.max(domain[1], maxV);
+  if (dMax === dMin) dMax = dMin + 1;
+} else {
+  const span = maxV - minV || Math.max(Math.abs(maxV), 1);
+  const pad = span * 0.35;
+  dMin = minV - pad;
+  dMax = maxV + pad;
+  if (minV >= 0) dMin = Math.max(0, dMin); // βροχή/άνεμος δεν πάνε κάτω από 0
+}
 
 const pct = (v: number) => ((v - dMin) / (dMax - dMin)) * 100;
 const bandLeft = pct(lo);

@@ -1,94 +1,233 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
+import BarList from "@/components/BarList.astro";
+import { getForecasts, getObservations } from "@/lib/data";
 import { getEvents, verifiedEvents } from "@/lib/events";
 import { buildScorecard } from "@/lib/scoring";
-import { formatDate } from "@/lib/format";
-import { VERDICT_LABEL, type Verdict } from "@/lib/labels";
+import { formatDate, formatNumber } from "@/lib/format";
+import { CATEGORY_LABEL, LEAD_LABEL, METRICS, VERDICT_LABEL, type Verdict } from "@/lib/labels";
+import { HAZARD_RULES, THRESHOLDS_FINAL } from "@/lib/thresholds";
+import { accuracyByLead, errorByLead, verifyDays, CATEGORIES } from "@/lib/verification";
 
+// Κυλιόμενη πρόγνωση (από τα JSON).
+const forecasts = getForecasts();
+const observations = getObservations();
+const days = verifyDays(forecasts, observations);
+const compared = days.filter((d) => d.observation && d.leads.length > 0);
+const errors = errorByLead(compared);
+const accuracy = accuracyByLead(compared);
+
+const metricErrors = METRICS.map((m) => {
+  const rows = errors.filter((e) => e.metric === m.key);
+  const n = Math.max(...rows.map((r) => r.n));
+  const inRange = rows.reduce((s, r) => s + r.inRange, 0);
+  const total = rows.reduce((s, r) => s + r.n, 0);
+  return { ...m, rows, n, inRangeShare: total ? inRange / total : null };
+});
+const withErrors = metricErrors.filter((m) => m.n > 0);
+const withoutObs = metricErrors.filter((m) => m.n === 0);
+const pct = (v: number) => `${Math.round(v * 100)}%`;
+
+// Επεισόδια με το χέρι (markdown).
 const verified = verifiedEvents(await getEvents());
 const card = buildScorecard(verified);
 const verdicts = Object.keys(VERDICT_LABEL) as Verdict[];
 ---
 
-<BaseLayout title="Ευστοχία" description="Πόσο πέτυχαν οι προγνώσεις μου για τη Θεσσαλονίκη.">
+<BaseLayout title="Ευστοχία" description="Πόσο πετυχαίνει η πρόγνωση για τη Θεσσαλονίκη, ανάλογα με το πόσες μέρες πριν έγινε.">
   <h1>Ευστοχία προγνώσεων</h1>
 
-  {
-    card.score === null ? (
-      <p class="muted">Δεν έχει κλείσει ακόμα κανένα επεισόδιο.</p>
-    ) : (
-      <>
-        <div class="tiles">
-          <div class="card tile">
-            <span class="value">{Math.round(card.score * 100)}%</span>
-            <span class="label">συνολική ευστοχία</span>
-          </div>
-          {verdicts.map((v) => (
-            <div class="card tile">
-              <span class="value">{card.byVerdict[v]}</span>
-              <span class="label">{VERDICT_LABEL[v]}</span>
-            </div>
-          ))}
-        </div>
-        <p class="muted small">
-          Ευστοχία = (επιτυχίες + ½ × μερικές) / σύνολο. Ετυμηγορία βγάζω εγώ σε κάθε απολογισμό. Ο πίνακας από κάτω είναι
-          ο αντικειμενικός έλεγχος.
-        </p>
+  <section aria-labelledby="rolling-title">
+    <h2 id="rolling-title">Κυλιόμενη 4ήμερη πρόγνωση</h2>
+    <p class="muted">
+      Κάθε μέρα προβλέπεται τέσσερις φορές: 4, 3, 2 και 1 μέρα πριν. Εδώ συγκρίνονται αυτές οι προγνώσεις με τη μέτρηση
+      του σταθμού, χωριστά για κάθε απόσταση.
+    </p>
 
-        {card.metrics.length > 0 && (
+    {
+      compared.length === 0 ? (
+        <p class="empty">
+          Δεν υπάρχει ακόμα μέρα με πρόγνωση και μέτρηση.
+          {forecasts.length > 0 &&
+            ` Μέχρι τώρα έχουν αποθηκευτεί ${forecasts.length} ${forecasts.length === 1 ? "πρόγνωση" : "προγνώσεις"}.`}
+          Οι μετρήσεις του σταθμού έρχονται με καθυστέρηση μερικών ημερών.
+        </p>
+      ) : (
+        <>
+          <p class="small muted">
+            {compared.length} {compared.length === 1 ? "μέρα" : "μέρες"} με πρόγνωση και μέτρηση, από {forecasts.length}{" "}
+            αποθηκευμένες προγνώσεις.
+          </p>
+
+          {THRESHOLDS_FINAL && (
+            <section aria-labelledby="categories-title">
+              <h3 id="categories-title">Κακοκαιρίες ανά μέρες πριν</h3>
+              <p class="small muted">
+                Όρια:{" "}
+                {HAZARD_RULES.map((r) => {
+                  const m = METRICS.find((x) => x.key === r.metric)!;
+                  return `${m.label.toLocaleLowerCase("el")} ${r.op === ">=" ? "≥" : "≤"} ${formatNumber(r.value)} ${m.unit}`;
+                }).join(", ")}
+                . Κάθε φαινόμενο κάθε μέρας μετράει χωριστά.
+              </p>
+              <div class="table-wrap">
+                <table class="compact">
+                  <thead>
+                    <tr>
+                      <th scope="col">Μέρες πριν</th>
+                      {CATEGORIES.map((c) => (
+                        <th scope="col" class="num">
+                          {CATEGORY_LABEL[c]}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {accuracy.map((a) => (
+                      <tr>
+                        <th scope="row">{a.leadDays}</th>
+                        {CATEGORIES.map((c) => (
+                          <td class="num">{a.counts[c]}</td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <h4>Ευστοχία</h4>
+              <BarList
+                caption="Ευστοχία ανά μέρες πριν: επιτυχίες προς επιτυχίες, αστοχίες και ψευδείς συναγερμούς"
+                max={1}
+                rows={accuracy.map((a) => ({
+                  label: LEAD_LABEL[a.leadDays],
+                  value: a.csi,
+                  text: a.csi === null ? "—" : pct(a.csi),
+                }))}
+              />
+              <p class="small muted">
+                Ευστοχία = επιτυχίες / (επιτυχίες + αστοχίες + ψευδείς συναγερμοί). Οι ήσυχες μέρες δεν μπαίνουν στον
+                λόγο, αλλιώς θα έβγαινε πάντα κοντά στο 100%.
+              </p>
+            </section>
+          )}
+
+          <section aria-labelledby="errors-title">
+            <h3 id="errors-title">Σφάλμα ανά μέρες πριν</h3>
+            <p class="small muted">
+              Μέση απόκλιση της μεσαίας τιμής των τριών μοντέλων από τη μέτρηση, για όλες τις μέρες. Όσο πιο κοντά στη
+              μέρα, τόσο μικρότερη θα έπρεπε να βγαίνει.
+            </p>
+            <div class="metrics">
+              {withErrors.map((m) => (
+                <div class="metric">
+                  <h4>{m.label}</h4>
+                  <BarList
+                    caption={`Μέση απόκλιση: ${m.label.toLocaleLowerCase("el")}, ανά μέρες πριν`}
+                    max={Math.max(...m.rows.map((r) => r.mae ?? 0))}
+                    rows={m.rows.map((r) => ({
+                      label: LEAD_LABEL[r.leadDays],
+                      value: r.mae,
+                      text: r.mae === null ? "—" : `${formatNumber(r.mae)} ${m.unit}`,
+                    }))}
+                  />
+                  <p class="small muted">
+                    {m.n} {m.n === 1 ? "μέρα" : "μέρες"}
+                    {m.inRangeShare !== null && <>, η μέτρηση μέσα στο εύρος των μοντέλων στο {pct(m.inRangeShare)}</>}
+                  </p>
+                </div>
+              ))}
+            </div>
+            {withoutObs.length > 0 && (
+              <p class="small muted">
+                Χωρίς μετρήσεις ακόμα: {withoutObs.map((m) => m.label.toLocaleLowerCase("el")).join(", ")}. Ο σταθμός
+                δεν τις δίνει πάντα, και τιμές από μοντέλο δεν μπαίνουν στη θέση τους.
+              </p>
+            )}
+          </section>
+        </>
+      )
+    }
+  </section>
+
+  <section aria-labelledby="manual-title">
+    <h2 id="manual-title">Επεισόδια με το χέρι</h2>
+    {
+      card.score === null ? (
+        <p class="muted">Δεν έχει κλείσει ακόμα κανένα επεισόδιο.</p>
+      ) : (
+        <>
+          <div class="tiles">
+            <div class="card tile">
+              <span class="value">{Math.round(card.score * 100)}%</span>
+              <span class="label">συνολική ευστοχία</span>
+            </div>
+            {verdicts.map((v) => (
+              <div class="card tile">
+                <span class="value">{card.byVerdict[v]}</span>
+                <span class="label">{VERDICT_LABEL[v]}</span>
+              </div>
+            ))}
+          </div>
+          <p class="muted small">
+            Ευστοχία = (επιτυχίες + ½ × μερικές) / σύνολο. Ετυμηγορία βγάζω εγώ σε κάθε απολογισμό. Ο πίνακας από κάτω
+            είναι ο αντικειμενικός έλεγχος.
+          </p>
+
+          {card.metrics.length > 0 && (
+            <section>
+              <h3>Ανά παράμετρο</h3>
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Παράμετρος</th>
+                    <th scope="col">Μέσα στο εύρος</th>
+                    <th scope="col">Μέση απόκλιση</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {card.metrics.map((m) => (
+                    <tr>
+                      <th scope="row">{m.label}</th>
+                      <td>
+                        {m.inRange}/{m.compared}
+                      </td>
+                      <td>
+                        {formatNumber(m.meanAbsMiss)} {m.unit}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </section>
+          )}
+
           <section>
-            <h2>Ανά παράμετρο</h2>
+            <h3>Όλα τα κλεισμένα επεισόδια</h3>
             <table>
               <thead>
                 <tr>
-                  <th scope="col">Παράμετρος</th>
-                  <th scope="col">Μέσα στο εύρος</th>
-                  <th scope="col">Μέση απόκλιση</th>
+                  <th scope="col">Ημερομηνία</th>
+                  <th scope="col">Επεισόδιο</th>
+                  <th scope="col">Ετυμηγορία</th>
                 </tr>
               </thead>
               <tbody>
-                {card.metrics.map((m) => (
+                {verified.map((e) => (
                   <tr>
-                    <th scope="row">{m.label}</th>
+                    <td>{formatDate(e.data.window.start)}</td>
                     <td>
-                      {m.inRange}/{m.compared}
+                      <a href={`/events/${e.id}`}>{e.data.title}</a>
                     </td>
-                    <td>
-                      {m.meanAbsMiss.toFixed(1)} {m.unit}
-                    </td>
+                    <td>{VERDICT_LABEL[e.data.outcome!.verdict]}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </section>
-        )}
-
-        <section>
-          <h2>Όλα τα κλεισμένα επεισόδια</h2>
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">Ημερομηνία</th>
-                <th scope="col">Επεισόδιο</th>
-                <th scope="col">Ετυμηγορία</th>
-              </tr>
-            </thead>
-            <tbody>
-              {verified.map((e) => (
-                <tr>
-                  <td>{formatDate(e.data.window.start)}</td>
-                  <td>
-                    <a href={`/events/${e.id}`}>{e.data.title}</a>
-                  </td>
-                  <td>{VERDICT_LABEL[e.data.outcome!.verdict]}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </section>
-      </>
-    )
-  }
+        </>
+      )
+    }
+  </section>
 </BaseLayout>
 
 <style>
@@ -110,6 +249,49 @@ const verdicts = Object.keys(VERDICT_LABEL) as Verdict[];
     font-size: 0.85rem;
     color: var(--muted);
   }
-  .small { font-size: 0.85rem; }
-  section { margin-top: 2rem; }
+  .small {
+    font-size: 0.85rem;
+  }
+  section {
+    margin-top: 2rem;
+  }
+  section section {
+    margin-top: 1.75rem;
+  }
+  h3 {
+    margin: 0 0 0.5rem;
+  }
+  h4 {
+    margin: 1rem 0 0.4rem;
+    font-size: var(--step-0);
+  }
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+    column-gap: 2rem;
+  }
+  .metric p {
+    margin: 0.4rem 0 0;
+  }
+  .table-wrap {
+    overflow-x: auto;
+  }
+  .num {
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+  .compact th,
+  .compact td {
+    padding: 0.45rem 0.35rem;
+  }
+  .compact thead th {
+    font-size: var(--step--1);
+    vertical-align: bottom;
+  }
+  .empty {
+    color: var(--muted);
+    padding: 1.5rem;
+    border: 1px dashed var(--border);
+    border-radius: var(--radius);
+  }
 </style>

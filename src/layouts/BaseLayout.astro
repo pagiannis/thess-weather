@@ -8,7 +8,7 @@ interface Props {
   wide?: boolean;
 }
 
-const { title, wide = false, description = "Ερασιτεχνικό ημερολόγιο κακοκαιριών για τη Θεσσαλονίκη: πρόγνωση πριν, απολογισμός μετά." } =
+const { title, wide = false, description = "Ερασιτεχνικό ημερολόγιο κακοκαιριών για τη Θεσσαλονίκη: η 4ήμερη πρόγνωση κάθε μέρας και πόσο πέτυχε." } =
   Astro.props;
 const siteName = "Καιρός Θεσσαλονίκης";
 const fullTitle = title === siteName ? title : `${title} · ${siteName}`;
@@ -56,6 +56,12 @@ const path = Astro.url.pathname.replace(/\/$/, "") || "/";
       Ερασιτεχνικές προγνώσεις, όχι επίσημες προειδοποιήσεις. Για αυτές δες την{" "}
       <a href="https://www.emy.gr" rel="noopener">ΕΜΥ</a> και το{" "}
       <a href="https://www.civilprotection.gov.gr" rel="noopener">112 / Πολιτική Προστασία</a>.
+      </p>
+      <p class="footer-credits">
+        Πρόγνωση: <a href="https://open-meteo.com/" rel="noopener">Open-Meteo</a>{" "}
+        (<a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener license">CC BY 4.0</a>), μοντέλα ECMWF,
+        GFS και ICON. Μετρήσεις: <a href="https://meteostat.net/" rel="noopener">Meteostat</a>{" "}
+        (<a href="https://creativecommons.org/licenses/by-nc/4.0/" rel="noopener license">CC BY-NC 4.0</a>).
       </p>
     </footer>
   </body>
@@ -107,5 +113,8 @@ const path = Astro.url.pathname.replace(/\/$/, "") || "/";
     margin: 0;
     padding-top: 1.5rem;
     border-top: 1px solid var(--border);
+  }
+  .footer-credits {
+    margin: 0.5rem 0 0;
   }
 </style>

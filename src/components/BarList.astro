@@ -1,0 +1,90 @@
+---
+/**
+ * Μικρό οριζόντιο ραβδόγραμμα μίας σειράς, π.χ. ευστοχία ή σφάλμα ανά μέρες πριν.
+ * Η τιμή γράφεται πάντα και ως κείμενο, οπότε το χρώμα δεν κουβαλά μόνο του την πληροφορία.
+ */
+interface Row {
+  label: string;
+  /** `null` = χωρίς δείγμα: δείχνει παύλα αντί για μπάρα. */
+  value: number | null;
+  /** Η τιμή όπως γράφεται, π.χ. "1,4 °C". */
+  text: string;
+}
+
+interface Props {
+  /** Περιγραφή για screen readers, π.χ. "Μέσο σφάλμα ελάχιστης θερμοκρασίας ανά μέρες πριν". */
+  caption: string;
+  rows: Row[];
+  /** Η τιμή που γεμίζει όλη τη γραμμή. */
+  max: number;
+}
+
+const { caption, rows, max } = Astro.props;
+const width = (v: number) => `${Math.max(0, Math.min(1, max > 0 ? v / max : 0)) * 100}%`;
+---
+
+<table class="bars">
+  <caption class="visually-hidden">{caption}</caption>
+  <tbody>
+    {
+      rows.map((r) => (
+        <tr>
+          <th scope="row">{r.label}</th>
+          <td>
+            <div class="cell">
+              <span class="track" aria-hidden="true">
+                {r.value !== null && <span class="bar" style={`width:${width(r.value)}`} />}
+              </span>
+              <span class="value">{r.value === null ? "—" : r.text}</span>
+            </div>
+          </td>
+        </tr>
+      ))
+    }
+  </tbody>
+</table>
+
+<style>
+  .bars {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .bars th,
+  .bars td {
+    border: 0;
+    padding: 0.2rem 0;
+    vertical-align: middle;
+  }
+  .bars th {
+    width: 7.5rem;
+    padding-right: 0.75rem;
+    font-weight: 400;
+    font-size: var(--step--1);
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .cell {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+  .track {
+    position: relative;
+    flex: 1;
+    height: 10px;
+  }
+  /* Ξεκινά τετράγωνη από τη βάση, στρογγυλεμένη στην άκρη της τιμής. */
+  .bar {
+    position: absolute;
+    inset: 0 auto 0 0;
+    min-width: 2px;
+    background: var(--band);
+    border-radius: 0 4px 4px 0;
+  }
+  .value {
+    min-width: 4.5rem;
+    font-size: var(--step--1);
+    font-weight: 600;
+    text-align: right;
+  }
+</style>

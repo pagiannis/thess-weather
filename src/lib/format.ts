@@ -17,7 +17,16 @@ const dateTimeFmt = new Intl.DateTimeFormat("el-GR", {
   hourCycle: "h23",
 });
 
+const dayFmt = new Intl.DateTimeFormat("el-GR", { timeZone: TZ, weekday: "short", day: "numeric", month: "short" });
+
 export const formatDate = (d: Date) => dateFmt.format(d);
+
+/** "2026-12-07" → "Δευ 7 Δεκ". Για ημερολογιακές μέρες χωρίς ώρα. */
+export const formatDay = (isoDate: string) => dayFmt.format(new Date(`${isoDate}T12:00:00Z`));
+
+/** Αριθμός με ελληνική υποδιαστολή και «−» (U+2212) για τα αρνητικά. */
+export const formatNumber = (n: number, digits = 1) =>
+  n.toLocaleString("el-GR", { maximumFractionDigits: digits }).replace("-", "−");
 export const formatDateTime = (d: Date) => dateTimeFmt.format(d);
 
 /** "Σάβ 7 Δεκ, 06:00 → Κυρ 8 Δεκ, 12:00" */

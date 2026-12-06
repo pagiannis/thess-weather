@@ -1,0 +1,124 @@
+---
+/**
+ * Οι επόμενες 4 μέρες. Κάθε μπάρα είναι το εύρος των μοντέλων: όσο πιο φαρδιά, τόσο περισσότερο διαφωνούν.
+ * Οι μπάρες της ίδιας παραμέτρου έχουν κοινή κλίμακα, για να συγκρίνονται οι μέρες μεταξύ τους.
+ */
+import RangeGauge from "./RangeGauge.astro";
+import { formatDay } from "@/lib/format";
+import { HAZARD_LABEL, METRICS, METRIC_SHORT, type MetricKey } from "@/lib/labels";
+import type { OutlookDay, Range } from "@/lib/verification";
+
+interface Props {
+  days: OutlookDay[];
+  /** Σκούρα κάρτα και φαινόμενα για τις μέρες που ξεπερνούν τα όρια. Μόνο όταν τα όρια είναι τελικά. */
+  showHazards?: boolean;
+}
+
+const { days, showHazards = false } = Astro.props;
+
+/** Η κλίμακα της βροχής και της ριπής ξεκινά από 0 και φτάνει τουλάχιστον ως εδώ, ώστε το 0 να φαίνεται μικρό. */
+const MIN_TOP: Partial<Record<MetricKey, number>> = { rainMm: 10, maxGustKmh: 40 };
+
+const domains = new Map<MetricKey, Range>();
+for (const { key } of METRICS) {
+  const ranges = days.map((d) => d.ranges[key]).filter((r): r is Range => r !== null);
+  if (!ranges.length) continue;
+  const lo = Math.min(...ranges.map((r) => r[0]));
+  const hi = Math.max(...ranges.map((r) => r[1]));
+  const minTop = MIN_TOP[key];
+  domains.set(key, minTop === undefined ? [Math.floor(lo) - 2, Math.ceil(hi) + 2] : [0, Math.max(hi * 1.15, minTop)]);
+}
+
+const hazardText = (day: OutlookDay) =>
+  day.hazards
+    .map((h, i) => (i === 0 ? HAZARD_LABEL[h].label : HAZARD_LABEL[h].label.toLocaleLowerCase("el")))
+    .join(", ");
+---
+
+<ol class="strip">
+  {
+    days.map((day) => {
+      const alert = showHazards && day.hazards.length > 0;
+      const tone = alert ? "storm" : "light";
+      return (
+        <li class:list={["day", tone]}>
+          <h3>
+            <time datetime={day.date}>{formatDay(day.date)}</time>
+          </h3>
+          {alert && <p class="alert">{hazardText(day)}</p>}
+          <div class="gauges">
+            {METRICS.map(({ key, unit }) => {
+              const range = day.ranges[key];
+              return range ? (
+                <RangeGauge label={METRIC_SHORT[key]} unit={unit} range={range} domain={domains.get(key)} tone={tone} />
+              ) : (
+                <p class="missing">
+                  {METRIC_SHORT[key]}: χωρίς πρόγνωση
+                </p>
+              );
+            })}
+          </div>
+        </li>
+      );
+    })
+  }
+</ol>
+
+<style>
+  .strip {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+    gap: 0.75rem;
+  }
+  .day {
+    container-type: inline-size;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    padding: 1rem 1.1rem 1.05rem;
+    border-radius: var(--radius);
+  }
+  .day > * {
+    margin: 0;
+  }
+  .light {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  /* Μέρα με πιθανή κακοκαιρία: σκούρα, όπως τα ανοιχτά επεισόδια. */
+  .storm {
+    background: var(--storm);
+    color: var(--storm-text);
+  }
+  h3 {
+    font-size: var(--step-1);
+  }
+  .alert {
+    font-size: var(--step--1);
+    font-weight: 650;
+    color: var(--storm-signal);
+  }
+  .gauges {
+    display: grid;
+    gap: 0.55rem;
+  }
+  /* Σε φαρδιά κάρτα (κινητό, μία στήλη): οι τέσσερις μπάρες σε 2 × 2. */
+  @container (min-width: 330px) {
+    .gauges {
+      grid-template-columns: 1fr 1fr;
+      column-gap: 1.25rem;
+    }
+  }
+  .missing {
+    margin: 0;
+    font-size: var(--step--1);
+    color: var(--muted);
+  }
+  .storm .missing {
+    color: var(--storm-muted);
+  }
+</style>

@@ -1,0 +1,70 @@
+# Κάθε πρωί: η 4ήμερη πρόγνωση (Open-Meteo) και οι μετρήσεις που έφτασαν (Meteostat) γίνονται commit στο data/.
+# Το push ξαναχτίζει το site στο Vercel.
+name: Καθημερινά δεδομένα
+
+on:
+  schedule:
+    # 06:37 UTC = 08:37 Αθήνα τον χειμώνα, 09:37 το καλοκαίρι. Το GitHub μπορεί να το καθυστερήσει λίγο.
+    - cron: "37 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-data
+  cancel-in-progress: false
+
+jobs:
+  data:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      # Τα δύο βήματα είναι ανεξάρτητα: αν πέσει το ένα, το άλλο γίνεται κανονικά commit.
+      - name: Πρόγνωση
+        id: forecast
+        continue-on-error: true
+        run: npm run pipeline:forecast
+
+      - name: Μετρήσεις
+        id: observations
+        continue-on-error: true
+        run: npm run pipeline:observations
+
+      - name: Έλεγχος δεδομένων
+        run: npm run data:check
+
+      - name: Commit
+        run: |
+          git add data
+          if git diff --cached --quiet; then
+            echo "Καμία αλλαγή στο data/."
+            exit 0
+          fi
+          # Κανόνας 1: οι παλιές προγνώσεις δεν αλλάζουν ποτέ. Επιτρέπονται μόνο νέα αρχεία.
+          changed=$(git diff --cached --name-status -- data/forecasts | grep -v '^A' || true)
+          if [ -n "$changed" ]; then
+            echo "::error::Αλλαγή σε υπάρχουσα πρόγνωση: $changed"
+            exit 1
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "data: $(TZ=Europe/Athens date +%F)"
+          git pull --rebase
+          git push
+
+      # Κόκκινο run (και email από το GitHub) αν απέτυχε κάποιο από τα δύο βήματα.
+      - name: Αποτυχία βήματος
+        if: steps.forecast.outcome == 'failure' || steps.observations.outcome == 'failure'
+        run: |
+          echo "::error::Πρόγνωση: ${{ steps.forecast.outcome }}, μετρήσεις: ${{ steps.observations.outcome }}"
+          exit 1
