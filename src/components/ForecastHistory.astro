@@ -1,0 +1,135 @@
+---
+/**
+ * Πώς άλλαξε η πρόγνωση για κάθε μέρα ενός επεισοδίου: μία γραμμή ανά πρωινή πρόγνωση, από 4 μέρες πριν ως την
+ * προηγούμενη. Κοινή κλίμακα ανά παράμετρο, ώστε να φαίνεται αν η λωρίδα πλησιάζει ή απομακρύνεται από το όριο.
+ */
+import RangeGauge from "./RangeGauge.astro";
+import { leadText } from "@/lib/case-text";
+import { formatDay } from "@/lib/format";
+import { METRIC_SHORT, type MetricKey } from "@/lib/labels";
+import type { OutlookDay } from "@/lib/outlook";
+import { sharedDomain } from "@/lib/scale";
+
+interface Props {
+  days: { date: string; forecasts: OutlookDay[] }[];
+  metrics: { key: MetricKey; unit: string; threshold?: number }[];
+}
+
+const { days, metrics } = Astro.props;
+
+const all = days.flatMap((d) => d.forecasts);
+const domains = new Map(
+  metrics.map((m) => [
+    m.key,
+    sharedDomain(
+      m.key,
+      all.map((o) => o.ranges[m.key]),
+      m.threshold === undefined ? [] : [m.threshold],
+    ),
+  ]),
+);
+---
+
+<div class="history">
+  {
+    days.map(({ date, forecasts }) => (
+      <section class="day">
+        <h3>
+          <time datetime={date}>{formatDay(date)}</time>
+        </h3>
+        {forecasts.length ? (
+          <ol class="runs">
+            {forecasts.map((o) => (
+              <li class="run">
+                <p class="lead">
+                  {leadText(o.leadDays)}
+                  <time class="issued" datetime={o.issuedAt}>
+                    {formatDay(o.issuedAt.slice(0, 10))}
+                  </time>
+                </p>
+                <div class="gauges">
+                  {metrics.map((m) => {
+                    const range = o.ranges[m.key];
+                    return range ? (
+                      <RangeGauge
+                        label={METRIC_SHORT[m.key]}
+                        unit={m.unit}
+                        range={range}
+                        threshold={m.threshold}
+                        domain={domains.get(m.key)}
+                      />
+                    ) : (
+                      <p class="missing">{METRIC_SHORT[m.key]}: χωρίς πρόγνωση</p>
+                    );
+                  })}
+                </div>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p class="missing">Δεν υπάρχει αποθηκευμένη πρόγνωση για αυτή τη μέρα.</p>
+        )}
+      </section>
+    ))
+  }
+</div>
+
+<style>
+  .history {
+    display: grid;
+    gap: 1rem;
+  }
+  .day {
+    container-type: inline-size;
+    padding: 1rem 1.1rem 0.6rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+  }
+  h3 {
+    margin: 0 0 0.5rem;
+    font-size: var(--step-1);
+  }
+  .runs {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .run {
+    display: grid;
+    gap: 0.35rem;
+    padding: 0.6rem 0;
+  }
+  .run + .run {
+    border-top: 1px solid var(--border);
+  }
+  .lead {
+    margin: 0;
+    font-size: var(--step--1);
+    font-weight: 600;
+  }
+  .issued {
+    margin-left: 0.5rem;
+    font-weight: 400;
+    color: var(--muted);
+  }
+  .gauges {
+    display: grid;
+    gap: 0.4rem 1.25rem;
+  }
+  /* Φαρδιά κάρτα: η ετικέτα αριστερά, οι μπάρες δεξιά. */
+  @container (min-width: 520px) {
+    .run {
+      grid-template-columns: 9.5rem 1fr;
+      align-items: center;
+    }
+    .gauges {
+      grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+    }
+  }
+  .missing {
+    margin: 0 0 0.5rem;
+    font-size: var(--step--1);
+    color: var(--muted);
+  }
+</style>

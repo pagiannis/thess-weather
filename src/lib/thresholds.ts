@@ -1,15 +1,12 @@
 /**
- * Πότε μια μέρα μετράει ως κακοκαιρία. Το μόνο σημείο όπου ορίζονται τα όρια.
- *
- * ΠΡΟΣΩΡΙΝΑ: οι τιμές είναι αρχική πρόταση και δεν χρησιμοποιούνται ακόμα στο site.
+ * Πότε μια μέρα της πρόγνωσης μετράει ως κακοκαιρία και ανοίγει επεισόδιο. Το μόνο σημείο όπου ορίζονται τα όρια.
  */
-import type { MetricKey } from "./schemas.ts";
+import type { Hazard, MetricKey } from "./schemas.ts";
 
 export type Comparison = ">=" | "<=";
 
 export interface HazardRule {
-  /** Ίδια ονόματα με τα `HAZARDS` των markdown επεισοδίων. */
-  hazard: "rain" | "wind" | "cold" | "heat";
+  hazard: Extract<Hazard, "rain" | "wind" | "cold" | "heat">;
   metric: MetricKey;
   op: Comparison;
   value: number;
@@ -22,11 +19,10 @@ export const HAZARD_RULES: readonly HazardRule[] = [
   { hazard: "heat", metric: "maxTempC", op: ">=", value: 37 },
 ];
 
-/**
- * Μια κακοκαιρία θεωρείται ότι προβλέφθηκε όταν την δίνει τουλάχιστον αυτό το ποσοστό των διαθέσιμων μοντέλων.
- * 0.5 με τρία μοντέλα = τουλάχιστον δύο από τα τρία.
- */
-export const MODEL_AGREEMENT = 0.5;
+/** Πόσα μοντέλα πρέπει να ξεπερνούν το όριο: δύο από τα τρία. */
+export const MIN_MODELS = 2;
 
 export const exceeds = (rule: Pick<HazardRule, "op" | "value">, v: number) =>
   rule.op === ">=" ? v >= rule.value : v <= rule.value;
+
+export const ruleFor = (hazard: Hazard) => HAZARD_RULES.find((r) => r.hazard === hazard);

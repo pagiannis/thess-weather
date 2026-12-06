@@ -12,8 +12,9 @@
     "preview": "astro preview",
     "check": "astro check",
     "astro": "astro",
-    "new": "node scripts/new-event.mjs",
+    "new": "node scripts/new-case.ts",
     "pipeline:forecast": "node scripts/pipeline/forecast.ts",
+    "pipeline:cases": "node scripts/pipeline/cases.ts",
     "data:check": "node scripts/pipeline/check.ts"
   },
   "dependencies": {

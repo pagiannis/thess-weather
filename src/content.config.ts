@@ -1,50 +1,43 @@
+/**
+ * Το κείμενο του συγγραφέα για κάθε επεισόδιο: `src/content/cases/<id>.md`.
+ * Οι ημερομηνίες και τα φαινόμενα δεν είναι εδώ, είναι στο `data/cases/<id>.json` (τα γράφει το pipeline).
+ * Το pipeline δημιουργεί το .md μία φορά, ως πρότυπο, και μετά δεν το ξαναγγίζει.
+ *
+ * `CASES_CONTENT_DIR`: άλλος φάκελος κειμένων, για δοκιμές μαζί με το `DATA_DIR`.
+ */
+import { existsSync, readdirSync } from "node:fs";
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 import { defineCollection } from "astro:content";
-import { glob } from "astro/loaders";
+import { glob, type Loader } from "astro/loaders";
 import { z } from "astro/zod";
+import { HAZARDS } from "./lib/schemas.ts";
 
-export const STATUSES = ["watch", "forecast", "ongoing", "verified"] as const;
-export const HAZARDS = ["rain", "storm", "wind", "snow", "cold", "heat", "fog", "hail"] as const;
-export const CONFIDENCE = ["low", "medium", "high"] as const;
+const dir = resolve(process.env.CASES_CONTENT_DIR ?? "src/content/cases");
+const markdown = glob({ pattern: "*.md", base: pathToFileURL(dir).href });
 
-/** Εύρος [min, max] — π.χ. βροχή 20–40 mm. */
-const range = z
-  .tuple([z.number(), z.number()])
-  .refine(([min, max]) => min <= max, { message: "Το min πρέπει να είναι <= max" });
+/** Το `glob()`, εκτός αν ο φάκελος δεν έχει ακόμα κανένα .md: τότε το `glob()` προειδοποιεί σε κάθε build. */
+const loader: Loader = {
+  name: "cases",
+  load: async (context) => {
+    if (existsSync(dir) && readdirSync(dir).some((f) => f.endsWith(".md"))) return markdown.load(context);
+    context.store.clear();
+  },
+};
 
-const forecast = z.object({
-  rainMm: range.optional(),
-  maxGustKmh: range.optional(),
-  minTempC: range.optional(),
-  maxTempC: range.optional(),
-  confidence: z.enum(CONFIDENCE),
-  /** Από πού βγήκε η πρόγνωση, π.χ. ["meteo.gr", "ECMWF", "GFS"] */
-  sources: z.array(z.string()).min(1),
+const cases = defineCollection({
+  loader,
+  schema: z.object({
+    /** Χωρίς τίτλο, η σελίδα φτιάχνει έναν από τα φαινόμενα και τις μέρες. */
+    title: z.string().min(1).optional(),
+    /** Μία πρόταση για την κάρτα της αρχικής. */
+    summary: z.string().max(220).optional(),
+    /** Φαινόμενα που δεν βγαίνουν από την πρόγνωση (καταιγίδες, χιόνι, ομίχλη, χαλάζι) ή που πρόσθεσε ο συγγραφέας. */
+    hazards: z.array(z.enum(HAZARDS)).default([]),
+    /** `true` = φαίνεται μόνο στο `npm run dev`. */
+    draft: z.boolean().default(false),
+    cover: z.string().optional(),
+  }),
 });
 
-const events = defineCollection({
-  loader: glob({ pattern: "**/*.md", base: "./src/content/events" }),
-  schema: z
-    .object({
-      title: z.string(),
-      summary: z.string().max(220),
-      status: z.enum(STATUSES),
-      draft: z.boolean().default(false),
-      /** Πότε δημοσιεύτηκε η πρώτη εκδοχή (watch/forecast). */
-      publishedAt: z.coerce.date(),
-      /** Χρονικό παράθυρο που αφορά η κακοκαιρία. */
-      window: z.object({
-        start: z.coerce.date(),
-        end: z.coerce.date(),
-      }),
-      hazards: z.array(z.enum(HAZARDS)).min(1),
-      forecast,
-      cover: z.string().optional(),
-    })
-    .superRefine((data, ctx) => {
-      if (data.window.end < data.window.start) {
-        ctx.addIssue({ code: "custom", path: ["window", "end"], message: "Το end είναι πριν το start" });
-      }
-    }),
-});
-
-export const collections = { events };
+export const collections = { cases };

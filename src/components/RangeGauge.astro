@@ -1,7 +1,9 @@
 ---
 /**
- * Οριζόντια μπάρα: η λωρίδα είναι το εύρος της πρόγνωσης.
+ * Οριζόντια μπάρα: η λωρίδα είναι το εύρος της πρόγνωσης, η κάθετη γραμμή (αν υπάρχει) το όριο της κακοκαιρίας.
  */
+import { formatNumber, formatRange } from "@/lib/format";
+
 interface Props {
   label: string;
   unit: string;
@@ -9,40 +11,38 @@ interface Props {
   tone?: "light" | "storm";
   /** Κοινή κλίμακα `[min, max]`, ώστε πολλές μπάρες δίπλα-δίπλα να συγκρίνονται. Χωρίς αυτήν, η κλίμακα είναι αυτόματη. */
   domain?: readonly [number, number];
+  /** Το όριο της κακοκαιρίας για αυτή την παράμετρο. */
+  threshold?: number;
 }
 
-const { label, unit, range, tone = "light", domain } = Astro.props;
+const { label, unit, range, tone = "light", domain, threshold } = Astro.props;
 const [lo, hi] = range;
 
 let dMin: number;
 let dMax: number;
 if (domain) {
-  dMin = Math.min(domain[0], lo);
-  dMax = Math.max(domain[1], hi);
+  dMin = Math.min(domain[0], lo, threshold ?? lo);
+  dMax = Math.max(domain[1], hi, threshold ?? hi);
   if (dMax === dMin) dMax = dMin + 1;
 } else {
-  const span = hi - lo || Math.max(Math.abs(hi), 1);
+  const a = Math.min(lo, threshold ?? lo);
+  const b = Math.max(hi, threshold ?? hi);
+  const span = b - a || Math.max(Math.abs(b), 1);
   const pad = span * 0.35;
-  dMin = lo - pad;
-  dMax = hi + pad;
-  if (lo >= 0) dMin = Math.max(0, dMin); // βροχή/άνεμος δεν πάνε κάτω από 0
+  dMin = a - pad;
+  dMax = b + pad;
+  if (a >= 0) dMin = Math.max(0, dMin); // βροχή/άνεμος δεν πάνε κάτω από 0
 }
 
 const pct = (v: number) => ((v - dMin) / (dMax - dMin)) * 100;
 const bandLeft = pct(lo);
 const bandWidth = Math.max(pct(hi) - bandLeft, 1.5);
 
-// Κανονικό σύμβολο μείον (U+2212) αντί για ενωτικό.
-const fmt = (n: number) => n.toLocaleString("el-GR", { maximumFractionDigits: 1 }).replace("-", "−");
-// Με αρνητικά, το "−2–1" μπερδεύει, οπότε γράφουμε "−2 έως 1".
-const rangeText =
-  lo === hi
-    ? `${fmt(lo)} ${unit}`
-    : lo < 0 || hi < 0
-      ? `${fmt(lo)} έως ${fmt(hi)} ${unit}`
-      : `${fmt(lo)}–${fmt(hi)} ${unit}`;
+const rangeText = formatRange(range, unit);
+const thresholdLeft = threshold === undefined ? undefined : pct(threshold);
 
-const description = `${label}: πρόγνωση ${rangeText}`;
+const description =
+  `${label}: πρόγνωση ${rangeText}` + (threshold === undefined ? "" : `, όριο ${formatNumber(threshold)} ${unit}`);
 ---
 
 <div class:list={["gauge", tone]} role="img" aria-label={description}>
@@ -52,6 +52,7 @@ const description = `${label}: πρόγνωση ${rangeText}`;
   </div>
   <div class="track" aria-hidden="true">
     <span class="band" style={`left:${bandLeft}%;width:${bandWidth}%`}></span>
+    {thresholdLeft !== undefined && <span class="threshold" style={`left:${thresholdLeft}%`}></span>}
   </div>
 </div>
 
@@ -97,5 +98,14 @@ const description = `${label}: πρόγνωση ${rangeText}`;
     bottom: 0;
     border-radius: 999px;
     background: var(--g-band);
+  }
+  .threshold {
+    position: absolute;
+    top: -4px;
+    bottom: -4px;
+    width: 2px;
+    margin-left: -1px;
+    border-radius: 1px;
+    background: var(--g-text);
   }
 </style>

@@ -7,7 +7,7 @@
   thermaic #13324A  μελάνι / κάρτες ανοιχτών επεισοδίων
   slate    #566877  δευτερεύον κείμενο
   band     #3E8C96  εύρος πρόγνωσης
-  signal   #D99413  μέτρηση εκτός εύρους, προειδοποίηση
+  signal   #D99413  προειδοποίηση
 */
 :root {
   color-scheme: light dark;
@@ -32,14 +32,12 @@
   --storm-band: #6cc0c9;
   --storm-signal: #f2b84b;
 
-  --watch: #8a6400;
-  --watch-bg: #fbefc9;
-  --forecast: #1e5f86;
-  --forecast-bg: #dceaf3;
+  --upcoming: #8a6400;
+  --upcoming-bg: #fbefc9;
   --ongoing: #b3261e;
   --ongoing-bg: #fde4e2;
-  --verified: #2e6b3a;
-  --verified-bg: #e0efe3;
+  --closed: #2e6b3a;
+  --closed-bg: #e0efe3;
 
   --radius: 12px;
   --radius-lead: 20px;
@@ -81,14 +79,12 @@
     --storm-band: #6cc0c9;
     --storm-signal: #f2b84b;
 
-    --watch: #f2d26b;
-    --watch-bg: #3a3112;
-    --forecast: #9cc8ea;
-    --forecast-bg: #172d40;
+    --upcoming: #f2d26b;
+    --upcoming-bg: #3a3112;
     --ongoing: #ff9a92;
     --ongoing-bg: #45201d;
-    --verified: #8fd19b;
-    --verified-bg: #1b3521;
+    --closed: #8fd19b;
+    --closed-bg: #1b3521;
   }
 }
 
@@ -156,10 +152,10 @@ th { font-weight: 600; color: var(--muted); font-size: 0.9rem; }
 
 blockquote {
   margin: 1rem 0;
-  padding: 0.6rem 1rem;
-  border-left: 4px solid var(--watch);
-  background: var(--watch-bg);
-  border-radius: 0 var(--radius) var(--radius) 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: var(--radius);
 }
 blockquote p { margin: 0; }
 

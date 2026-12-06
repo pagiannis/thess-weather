@@ -1,8 +1,8 @@
 ---
-import { STATUS_LABEL, type Status } from "@/lib/labels";
+import { STATUS_LABEL, type CaseStatus } from "@/lib/labels";
 
 interface Props {
-  status: Status;
+  status: CaseStatus;
 }
 const { status } = Astro.props;
 ---
@@ -19,8 +19,7 @@ const { status } = Astro.props;
     border-radius: 999px;
     white-space: nowrap;
   }
-  .watch { color: var(--watch); background: var(--watch-bg); }
-  .forecast { color: var(--forecast); background: var(--forecast-bg); }
+  .upcoming { color: var(--upcoming); background: var(--upcoming-bg); }
   .ongoing { color: var(--ongoing); background: var(--ongoing-bg); }
-  .verified { color: var(--verified); background: var(--verified-bg); }
+  .closed { color: var(--closed); background: var(--closed-bg); }
 </style>

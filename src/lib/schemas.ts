@@ -13,6 +13,10 @@ export type Model = (typeof MODELS)[number];
 export const METRIC_KEYS = ["rainMm", "maxGustKmh", "minTempC", "maxTempC"] as const;
 export type MetricKey = (typeof METRIC_KEYS)[number];
 
+/** Τα φαινόμενα ενός επεισοδίου. Τα rain/wind/cold/heat βγαίνουν από την πρόγνωση, τα υπόλοιπα μόνο με το χέρι. */
+export const HAZARDS = ["rain", "storm", "wind", "snow", "cold", "heat", "fog", "hail"] as const;
+export type Hazard = (typeof HAZARDS)[number];
+
 /** Πόσες μέρες μπροστά κοιτάει κάθε πρόγνωση. */
 export const LEAD_DAYS = [1, 2, 3, 4] as const;
 export type LeadDays = (typeof LEAD_DAYS)[number];
@@ -74,3 +78,25 @@ export const ForecastFileSchema = z
     }
   });
 export type ForecastFile = z.infer<typeof ForecastFileSchema>;
+
+/**
+ * `data/cases/<id>.json`: ένα επεισόδιο. Το γράφει το pipeline όταν η πρόγνωση δείξει κακοκαιρία,
+ * και το μεγαλώνει (ποτέ δεν το μικραίνει) όσο η πρόγνωση δείχνει κι άλλες συνεχόμενες μέρες.
+ * Το κείμενο του συγγραφέα είναι χωριστά, στο `src/content/cases/<id>.md`.
+ */
+export const CaseFileSchema = z
+  .strictObject({
+    /** "YYYY-MM-DD-slug": η πρώτη μέρα και τα φαινόμενα όταν άνοιξε. Δεν αλλάζει. */
+    id: z.string().regex(/^\d{4}-\d{2}-\d{2}(-[a-z0-9]+)*$/),
+    /** Πότε άνοιξε: το `issuedAt` της πρόγνωσης, ή η ώρα που το άνοιξε ο συγγραφέας. */
+    openedAt: z.iso.datetime({ offset: true }),
+    openedBy: z.enum(["forecast", "author"]),
+    /** Η πρώτη και η τελευταία μέρα (ημερομηνίες Αθήνας). */
+    start: isoDate,
+    end: isoDate,
+    hazards: z.array(z.enum(HAZARDS)).min(1),
+    /** Η τελευταία φορά που το άλλαξε το pipeline. */
+    updatedAt: z.iso.datetime({ offset: true }),
+  })
+  .refine((c) => c.end >= c.start, { path: ["end"], message: "Το end είναι πριν το start" });
+export type CaseFile = z.infer<typeof CaseFileSchema>;

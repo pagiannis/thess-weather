@@ -3,64 +3,195 @@ import { render } from "astro:content";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import StatusBadge from "@/components/StatusBadge.astro";
 import HazardList from "@/components/HazardList.astro";
-import ForecastSummary from "@/components/ForecastSummary.astro";
-import { getEvents, type WeatherEvent } from "@/lib/events";
-import { formatDateTime, formatWindow } from "@/lib/format";
+import ForecastHistory from "@/components/ForecastHistory.astro";
+import { getCasePages, type CasePage } from "@/lib/case-pages";
+import { backedOffText, factSource, factText } from "@/lib/case-text";
+import { caseDates } from "@/lib/cases";
+import { getForecasts } from "@/lib/data";
+import { formatDateTime, formatDayRange } from "@/lib/format";
+import { METRICS } from "@/lib/labels";
+import { forecastsFor } from "@/lib/outlook";
+import { ruleFor } from "@/lib/thresholds";
 
 export async function getStaticPaths() {
-  const events = await getEvents();
-  return events.map((event) => ({ params: { slug: event.id }, props: { event } }));
+  const pages = await getCasePages();
+  return pages.map((page) => ({ params: { id: page.id }, props: { page } }));
 }
 
 interface Props {
-  event: WeatherEvent;
+  page: CasePage;
 }
 
-const { event } = Astro.props;
-const { title, summary, status, window, hazards, publishedAt, cover } = event.data;
-const { Content } = await render(event);
+const { page } = Astro.props;
+const { title, summary, status, start, end, allHazards, facts, stillForecast, openedAt, openedBy, entry, unwritten } =
+  page;
+const Content = entry && !unwritten ? (await render(entry)).Content : undefined;
+
+// Οι παράμετροι των φαινομένων του επεισοδίου, με το όριό τους. Αν κανένα δεν βγαίνει από την πρόγνωση, όλες.
+const rules = allHazards.flatMap((h) => ruleFor(h) ?? []);
+const metrics = (rules.length ? METRICS.filter((m) => rules.some((r) => r.metric === m.key)) : METRICS).map((m) => ({
+  key: m.key,
+  unit: m.unit,
+  threshold: rules.find((r) => r.metric === m.key)?.value,
+}));
+
+const forecasts = getForecasts();
+const history = caseDates(page).map((date) => ({ date, forecasts: forecastsFor(date, forecasts) }));
+
+const opened = formatDateTime(new Date(openedAt));
+// Αν όλα τα νούμερα είναι από την ίδια πρόγνωση, η πηγή γράφεται μία φορά κάτω από τη λίστα.
+const sharedSource = facts.length > 0 && facts.every((f) => f.issuedAt === facts[0].issuedAt && f.leadDays === facts[0].leadDays);
 ---
 
 <BaseLayout title={title} description={summary}>
   <article>
-    <header class="event-header">
+    <header class="case-header">
       <StatusBadge status={status} />
       <h1>{title}</h1>
-      <p class="muted when">
-        <strong>Παράθυρο:</strong>{" "}
-        {formatWindow(window)}<br />
-        <strong>Πρώτη δημοσίευση:</strong>{" "}
-        <time datetime={publishedAt.toISOString()}>{formatDateTime(publishedAt)}</time>
+      <p class="when">
+        <strong>{formatDayRange(start, end)}</strong><br />
+        {
+          openedBy === "forecast" ? (
+            <>
+              Άνοιξε από την πρόγνωση της <time datetime={openedAt}>{opened}</time>.
+            </>
+          ) : (
+            <>
+              Το άνοιξα με το χέρι, <time datetime={openedAt}>{opened}</time>.
+            </>
+          )
+        }
       </p>
-      <HazardList hazards={hazards} />
+      <HazardList hazards={allHazards} />
+      {summary && <p class="summary">{summary}</p>}
     </header>
 
-    {cover && <img class="cover" src={cover} alt="" />}
+    {entry?.data.cover && <img class="cover" src={entry.data.cover} alt="" />}
 
-    <ForecastSummary forecast={event.data.forecast} />
+    <section class="card facts" aria-labelledby="facts-title">
+      <h2 id="facts-title">Τι δείχνει η πρόγνωση</h2>
+      {stillForecast === false && <p class="backed-off">{backedOffText(status)}</p>}
+      {
+        facts.length ? (
+          <ul>
+            {facts.map((f) => (
+              <li>
+                {factText(f)} {!sharedSource && <span class="source">{factSource(f)}</span>}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p class="muted">Τα φαινόμενα αυτού του επεισοδίου δεν βγαίνουν από τα μοντέλα, ή δεν υπάρχει ακόμα πρόγνωση.</p>
+        )
+      }
+      {sharedSource && <p class="source shared">{factSource(facts[0])}</p>}
+    </section>
 
     <div class="prose">
-      <Content />
+      {
+        Content ? (
+          <Content />
+        ) : (
+          <p class="unwritten">
+            {status === "closed"
+              ? "Δεν γράφτηκε κείμενο για αυτό το επεισόδιο."
+              : "Δεν έχω γράψει ακόμα για αυτό το επεισόδιο. Τα νούμερα της πρόγνωσης ενημερώνονται κάθε πρωί."}
+          </p>
+        )
+      }
     </div>
+
+    <section class="history" aria-labelledby="history-title">
+      <h2 id="history-title">Πώς άλλαξε η πρόγνωση</h2>
+      <p class="note">
+        Μία γραμμή για κάθε πρωινή πρόγνωση, από 4 μέρες πριν ως την προηγούμενη. Η λωρίδα πηγαίνει από τη χαμηλότερη ως
+        την ψηλότερη τιμή των ECMWF, GFS και ICON. Η κάθετη γραμμή είναι το όριο της κακοκαιρίας.
+      </p>
+      <ForecastHistory days={history} metrics={metrics} />
+    </section>
   </article>
 
   <p><a href="/">Πίσω στην αρχική</a></p>
 </BaseLayout>
 
 <style>
-  .event-header h1 { margin: 0.5rem 0; }
-  .when { margin: 0 0 0.75rem; font-size: 0.9rem; }
-  .event-header { margin-bottom: 1.5rem; }
+  .case-header {
+    margin-bottom: 1.5rem;
+  }
+  .case-header h1 {
+    margin: 0.5rem 0;
+  }
+  .when {
+    margin: 0 0 0.75rem;
+    font-size: 0.9rem;
+    color: var(--muted);
+  }
+  .when strong {
+    color: var(--text);
+  }
+  .summary {
+    margin: 1rem 0 0;
+    font-size: 1.05rem;
+    max-width: 62ch;
+  }
   .cover {
     width: 100%;
     border-radius: var(--radius);
     margin-bottom: 1.5rem;
   }
-  .prose { margin-top: 2rem; }
+
+  .facts h2,
+  .history h2 {
+    margin: 0 0 0.75rem;
+  }
+  .facts ul {
+    margin: 0;
+    padding-left: 1.2rem;
+    display: grid;
+    gap: 0.5rem;
+  }
+  .facts p {
+    margin: 0 0 0.75rem;
+  }
+  .source {
+    color: var(--muted);
+    font-size: var(--step--1);
+  }
+  .facts .shared {
+    margin: 0.75rem 0 0;
+  }
+  .backed-off {
+    font-weight: 600;
+    color: var(--signal-text);
+  }
+
+  .prose {
+    margin-top: 2rem;
+  }
   .prose :global(h2) {
     margin-top: 2.25rem;
     padding-bottom: 0.3rem;
     border-bottom: 1px solid var(--border);
   }
-  .prose :global(img) { max-width: 100%; border-radius: var(--radius); }
+  .prose :global(img) {
+    max-width: 100%;
+    height: auto;
+    border-radius: var(--radius);
+  }
+  .unwritten {
+    color: var(--muted);
+    padding: 1.25rem 1.5rem;
+    border: 1px dashed var(--border);
+    border-radius: var(--radius);
+  }
+
+  .history {
+    margin-top: 3rem;
+  }
+  .note {
+    margin: 0 0 1rem;
+    color: var(--muted);
+    font-size: var(--step--1);
+    max-width: 62ch;
+  }
 </style>

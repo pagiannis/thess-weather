@@ -1,4 +1,5 @@
-# Κάθε πρωί: η 4ήμερη πρόγνωση (Open-Meteo) γίνεται commit στο data/.
+# Κάθε πρωί: η 4ήμερη πρόγνωση (Open-Meteo) γίνεται commit στο data/, και αν δείχνει κακοκαιρία
+# ανοίγει ή μεγαλώνει ένα επεισόδιο (data/cases/ και πρότυπο κειμένου στο src/content/cases/).
 # Το push ξαναχτίζει το site στο Vercel.
 name: Καθημερινά δεδομένα
 
@@ -32,20 +33,29 @@ jobs:
       - name: Πρόγνωση
         run: npm run pipeline:forecast
 
+      - name: Επεισόδια
+        run: npm run pipeline:cases
+
       - name: Έλεγχος δεδομένων
         run: npm run data:check
 
       - name: Commit
         run: |
-          git add data
+          git add data src/content/cases
           if git diff --cached --quiet; then
-            echo "Καμία αλλαγή στο data/."
+            echo "Καμία αλλαγή."
             exit 0
           fi
           # Κανόνας 1: οι παλιές προγνώσεις δεν αλλάζουν ποτέ. Επιτρέπονται μόνο νέα αρχεία.
           changed=$(git diff --cached --name-status -- data/forecasts | grep -v '^A' || true)
           if [ -n "$changed" ]; then
             echo "::error::Αλλαγή σε υπάρχουσα πρόγνωση: $changed"
+            exit 1
+          fi
+          # Τα κείμενα είναι του συγγραφέα: το pipeline μόνο προσθέτει πρότυπα, δεν αλλάζει υπάρχοντα.
+          changed=$(git diff --cached --name-status -- src/content/cases | grep -v '^A' || true)
+          if [ -n "$changed" ]; then
+            echo "::error::Αλλαγή σε υπάρχον κείμενο επεισοδίου: $changed"
             exit 1
           fi
           git config user.name "github-actions[bot]"

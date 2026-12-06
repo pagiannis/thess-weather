@@ -1,16 +1,13 @@
-import type { CollectionEntry } from "astro:content";
-import type { MetricKey } from "./schemas.ts";
+/** Ελληνικά labels. Καθαρό TypeScript, χωρίς Astro. */
+import type { CaseStatus } from "./cases.ts";
+import type { Hazard, MetricKey } from "./schemas.ts";
 
-type Data = CollectionEntry<"events">["data"];
-export type Status = Data["status"];
-export type Hazard = Data["hazards"][number];
-export type Confidence = Data["forecast"]["confidence"];
+export type { CaseStatus, Hazard, MetricKey };
 
-export const STATUS_LABEL: Record<Status, string> = {
-  watch: "Παρακολούθηση",
-  forecast: "Πρόγνωση",
+export const STATUS_LABEL: Record<CaseStatus, string> = {
+  upcoming: "Έρχεται",
   ongoing: "Σε εξέλιξη",
-  verified: "Απολογισμός",
+  closed: "Στο αρχείο",
 };
 
 export const HAZARD_LABEL: Record<Hazard, { label: string; icon: string }> = {
@@ -24,12 +21,6 @@ export const HAZARD_LABEL: Record<Hazard, { label: string; icon: string }> = {
   hail: { label: "Χαλάζι", icon: "🧊" },
 };
 
-export const CONFIDENCE_LABEL: Record<Confidence, string> = {
-  low: "Χαμηλή",
-  medium: "Μέτρια",
-  high: "Υψηλή",
-};
-
 /** Οι παράμετροι της πρόγνωσης, με ελληνικό όνομα και μονάδα. */
 export const METRICS = [
   { key: "rainMm", label: "Βροχή", unit: "mm" },
@@ -38,7 +29,6 @@ export const METRICS = [
   { key: "maxTempC", label: "Μέγιστη θερμοκρασία", unit: "°C" },
 ] as const satisfies readonly { key: MetricKey; label: string; unit: string }[];
 
-export type { MetricKey };
 
 /** Σύντομα ονόματα παραμέτρων, για στενές κάρτες. */
 export const METRIC_SHORT: Record<MetricKey, string> = {
@@ -47,3 +37,9 @@ export const METRIC_SHORT: Record<MetricKey, string> = {
   minTempC: "Ελάχιστη",
   maxTempC: "Μέγιστη",
 };
+
+/** "Βροχή", "Βροχή και ισχυροί άνεμοι", "Βροχή, ισχυροί άνεμοι και ψύχος". */
+export function hazardPhrase(hazards: readonly Hazard[]): string {
+  const words = hazards.map((h, i) => (i === 0 ? HAZARD_LABEL[h].label : HAZARD_LABEL[h].label.toLocaleLowerCase("el")));
+  return words.length < 2 ? (words[0] ?? "") : `${words.slice(0, -1).join(", ")} και ${words.at(-1)}`;
+}

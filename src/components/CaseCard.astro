@@ -1,41 +1,38 @@
 ---
+/** Κάρτα επεισοδίου. Ανοιχτό = σκούρα (`--storm`), στο αρχείο = ανοιχτόχρωμη (`--surface`). */
 import RangeGauge from "./RangeGauge.astro";
-import { formatWindow } from "@/lib/format";
-import { HAZARD_LABEL, METRICS, STATUS_LABEL } from "@/lib/labels";
-import type { WeatherEvent } from "@/lib/events";
+import { formatDay, formatDayRange } from "@/lib/format";
+import { hazardPhrase, METRICS, METRIC_SHORT, STATUS_LABEL } from "@/lib/labels";
+import type { CasePage } from "@/lib/case-pages";
 
 interface Props {
-  event: WeatherEvent;
+  page: CasePage;
   /** Η μεγάλη κάρτα για το πιο κοντινό ανοιχτό επεισόδιο. */
   lead?: boolean;
 }
 
-const { event, lead = false } = Astro.props;
-const { title, summary, status, window, hazards, forecast, draft } = event.data;
+const { page, lead = false } = Astro.props;
+const { id, title, summary, status, start, end, allHazards, facts, stillForecast, draft } = page;
 
-const open = status !== "verified";
+const open = status !== "closed";
 const tone = open ? "storm" : "light";
 
-const gauges = METRICS.flatMap((m) => {
-  const range = forecast[m.key];
-  return range ? [{ ...m, range }] : [];
+const gauges = facts.map((f) => {
+  const m = METRICS.find((x) => x.key === f.metric)!;
+  return { label: `${METRIC_SHORT[f.metric]}, ${formatDay(f.date)}`, unit: m.unit, range: f.range, threshold: f.threshold };
 });
 const shownGauges = lead ? gauges : gauges.slice(0, 2);
-
-const hazardText = hazards
-  .map((h, i) => (i === 0 ? HAZARD_LABEL[h].label : HAZARD_LABEL[h].label.toLocaleLowerCase("el")))
-  .join(", ");
 ---
 
-<article class:list={["event-card", tone, { lead }]}>
+<article class:list={["case-card", tone, { lead }]}>
   <p class="status">
-    <span class:list={["status-name", status]}>{STATUS_LABEL[status]}</span>
-    {open && <span class="rel" data-start={window.start.toISOString()} data-end={window.end.toISOString()} />}
+    <span class="status-name">{STATUS_LABEL[status]}</span>
+    {open && <span class="rel" data-start={start} data-end={end} />}
     {draft && <span class="draft">πρόχειρο</span>}
   </p>
 
-  <h3><a href={`/events/${event.id}`}>{title}</a></h3>
-  <p class="when">{formatWindow(window)}</p>
+  <h3><a href={`/events/${id}`}>{title}</a></h3>
+  <p class="when">{formatDayRange(start, end)}</p>
 
   {lead && summary && <p class="summary">{summary}</p>}
 
@@ -43,40 +40,38 @@ const hazardText = hazards
     shownGauges.length > 0 && (
       <div class="gauges">
         {shownGauges.map((g) => (
-          <RangeGauge label={g.label} unit={g.unit} range={g.range} tone={tone} />
+          <RangeGauge label={g.label} unit={g.unit} range={g.range} threshold={g.threshold} tone={tone} />
         ))}
       </div>
     )
   }
 
-  <p class="hazards">{hazardText}</p>
+  <p class="hazards">
+    {hazardPhrase(allHazards)}
+    {stillForecast === false && <span class="backed-off">, η πρόγνωση υποχώρησε</span>}
+  </p>
 </article>
 
 <script>
   // Σχετικός χρόνος ("ξεκινά σε 3 μέρες") υπολογίζεται στον browser, ώστε να μην παλιώνει το static build.
-  const TZ = "Europe/Athens";
-  const dayIndex = (d: Date) => {
-    const [y, m, day] = new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(d).split("-").map(Number);
-    return Date.UTC(y, m - 1, day) / 86_400_000;
-  };
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Athens" }).format(new Date());
+  const day = (iso: string) => Date.parse(`${iso}T00:00:00Z`) / 86_400_000;
 
-  const now = new Date();
-  document.querySelectorAll<HTMLElement>(".event-card .rel").forEach((el) => {
-    const start = new Date(el.dataset.start!);
-    const end = new Date(el.dataset.end!);
+  document.querySelectorAll<HTMLElement>(".case-card .rel").forEach((el) => {
+    const { start, end } = el.dataset as { start: string; end: string };
     let text: string;
-    if (now > end) text = "το παράθυρο έκλεισε";
-    else if (now >= start) text = "σε εξέλιξη τώρα";
+    if (today > end) text = "έληξε";
+    else if (today >= start) text = "τώρα";
     else {
-      const days = dayIndex(start) - dayIndex(now);
-      text = days === 0 ? "ξεκινά σήμερα" : days === 1 ? "ξεκινά αύριο" : `ξεκινά σε ${days} μέρες`;
+      const days = day(start) - day(today);
+      text = days === 1 ? "ξεκινά αύριο" : `ξεκινά σε ${days} μέρες`;
     }
     el.textContent = `, ${text}`;
   });
 </script>
 
 <style>
-  .event-card {
+  .case-card {
     position: relative;
     display: flex;
     flex-direction: column;
@@ -84,7 +79,7 @@ const hazardText = hazards
     padding: 1.15rem 1.25rem 1.1rem;
     border-radius: var(--radius);
   }
-  .event-card > * {
+  .case-card > * {
     margin: 0;
   }
 
@@ -93,7 +88,7 @@ const hazardText = hazards
     background: var(--storm);
     color: var(--storm-text);
   }
-  /* Κλεισμένο επεισόδιο: ήρεμο, ανοιχτό. */
+  /* Στο αρχείο: ήρεμο, ανοιχτό. */
   .light {
     background: var(--surface);
     color: var(--text);
@@ -144,6 +139,7 @@ const hazardText = hazards
     gap: 0 0.5rem;
   }
   .storm .status { color: var(--storm-muted); }
+  .light .status { color: var(--muted); }
   .status-name {
     font-weight: 650;
   }
@@ -170,14 +166,14 @@ const hazardText = hazards
     inset: 0;
     border-radius: inherit;
   }
-  .event-card:hover h3 a {
+  .case-card:hover h3 a {
     text-decoration: underline;
     text-decoration-thickness: 2px;
   }
   h3 a:focus-visible {
     outline: none;
   }
-  .event-card:has(h3 a:focus-visible) {
+  .case-card:has(h3 a:focus-visible) {
     outline: 3px solid var(--band);
     outline-offset: 3px;
   }

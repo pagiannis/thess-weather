@@ -1,23 +1,24 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
-import EventCard from "@/components/EventCard.astro";
-import { getEvents } from "@/lib/events";
-import { yearOf } from "@/lib/format";
-import { HAZARD_LABEL, type Hazard } from "@/lib/labels";
+import CaseCard from "@/components/CaseCard.astro";
+import { closedCases, getCasePages } from "@/lib/case-pages";
+import { sortHazards } from "@/lib/cases";
+import { HAZARD_LABEL } from "@/lib/labels";
 
-const events = await getEvents();
+const cases = closedCases(await getCasePages());
 
-const byYear = new Map<number, typeof events>();
-for (const e of events) {
-  const y = yearOf(e.data.window.start);
-  byYear.set(y, [...(byYear.get(y) ?? []), e]);
+const byYear = new Map<string, typeof cases>();
+for (const c of cases) {
+  const y = c.start.slice(0, 4);
+  byYear.set(y, [...(byYear.get(y) ?? []), c]);
 }
 
-const usedHazards = [...new Set(events.flatMap((e) => e.data.hazards))] as Hazard[];
+const usedHazards = sortHazards(cases.flatMap((c) => c.allHazards));
 ---
 
 <BaseLayout title="Αρχείο" wide>
   <h1>Αρχείο επεισοδίων</h1>
+  <p class="lede">Κάθε κακοκαιρία που άνοιξε επεισόδιο, και όσες τελικά δεν ήρθαν. Τα ανοιχτά είναι στην αρχική.</p>
 
   {
     usedHazards.length > 1 && (
@@ -39,9 +40,9 @@ const usedHazards = [...new Set(events.flatMap((e) => e.data.hazards))] as Hazar
       <section class="year" data-year-section>
         <h2>{year}</h2>
         <div class="card-grid">
-          {list.map((e) => (
-            <div class="cell" data-hazards={e.data.hazards.join(" ")}>
-              <EventCard event={e} />
+          {list.map((c) => (
+            <div class="cell" data-hazards={c.allHazards.join(" ")}>
+              <CaseCard page={c} />
             </div>
           ))}
         </div>
@@ -49,7 +50,7 @@ const usedHazards = [...new Set(events.flatMap((e) => e.data.hazards))] as Hazar
     ))
   }
 
-  {events.length === 0 && <p class="muted">Δεν υπάρχουν ακόμα επεισόδια.</p>}
+  {cases.length === 0 && <p class="muted">Δεν έχει κλείσει ακόμα κανένα επεισόδιο.</p>}
 </BaseLayout>
 
 <script>
@@ -72,6 +73,11 @@ const usedHazards = [...new Set(events.flatMap((e) => e.data.hazards))] as Hazar
 </script>
 
 <style>
+  .lede {
+    margin: -0.5rem 0 1.5rem;
+    color: var(--muted);
+    max-width: 62ch;
+  }
   .filters {
     display: flex;
     flex-wrap: wrap;

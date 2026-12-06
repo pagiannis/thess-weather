@@ -5,34 +5,21 @@
  */
 import RangeGauge from "./RangeGauge.astro";
 import { formatDay } from "@/lib/format";
-import { HAZARD_LABEL, METRICS, METRIC_SHORT, type MetricKey } from "@/lib/labels";
+import { hazardPhrase, METRICS, METRIC_SHORT, type MetricKey } from "@/lib/labels";
 import type { OutlookDay, Range } from "@/lib/outlook";
+import { sharedDomain } from "@/lib/scale";
 
 interface Props {
   days: OutlookDay[];
-  /** Σκούρα κάρτα και φαινόμενα για τις μέρες που ξεπερνούν τα όρια. */
+  /** Σκούρα κάρτα και φαινόμενα για τις μέρες που ξεπερνούν τα όρια (τουλάχιστον 2 από τα 3 μοντέλα). */
   showHazards?: boolean;
 }
 
 const { days, showHazards = false } = Astro.props;
 
-/** Η κλίμακα της βροχής και της ριπής ξεκινά από 0 και φτάνει τουλάχιστον ως εδώ, ώστε το 0 να φαίνεται μικρό. */
-const MIN_TOP: Partial<Record<MetricKey, number>> = { rainMm: 10, maxGustKmh: 40 };
-
-const domains = new Map<MetricKey, Range>();
-for (const { key } of METRICS) {
-  const ranges = days.map((d) => d.ranges[key]).filter((r): r is Range => r !== null);
-  if (!ranges.length) continue;
-  const lo = Math.min(...ranges.map((r) => r[0]));
-  const hi = Math.max(...ranges.map((r) => r[1]));
-  const minTop = MIN_TOP[key];
-  domains.set(key, minTop === undefined ? [Math.floor(lo) - 2, Math.ceil(hi) + 2] : [0, Math.max(hi * 1.15, minTop)]);
-}
-
-const hazardText = (day: OutlookDay) =>
-  day.hazards
-    .map((h, i) => (i === 0 ? HAZARD_LABEL[h].label : HAZARD_LABEL[h].label.toLocaleLowerCase("el")))
-    .join(", ");
+const domains = new Map<MetricKey, Range | undefined>(
+  METRICS.map(({ key }) => [key, sharedDomain(key, days.map((d) => d.ranges[key]))]),
+);
 ---
 
 <ol class="strip">
@@ -45,7 +32,7 @@ const hazardText = (day: OutlookDay) =>
           <h3>
             <time datetime={day.date}>{formatDay(day.date)}</time>
           </h3>
-          {alert && <p class="alert">{hazardText(day)}</p>}
+          {alert && <p class="alert">{hazardPhrase(day.hazards)}</p>}
           <div class="gauges">
             {METRICS.map(({ key, unit }) => {
               const range = day.ranges[key];

@@ -1,19 +1,23 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
-import EventCard from "@/components/EventCard.astro";
+import CaseCard from "@/components/CaseCard.astro";
 import ForecastStrip from "@/components/ForecastStrip.astro";
+import { getCasePages, openCases, closedCases } from "@/lib/case-pages";
 import { getLatestForecast } from "@/lib/data";
-import { getEvents, activeEvents, verifiedEvents } from "@/lib/events";
-import { formatDateTime } from "@/lib/format";
+import { formatDateTime, formatNumber } from "@/lib/format";
 import { outlook } from "@/lib/outlook";
+import { HAZARD_RULES, MIN_MODELS } from "@/lib/thresholds";
 
 const latest = getLatestForecast();
 const nextDays = latest ? outlook(latest) : [];
 
-const events = await getEvents();
-const [next, ...otherActive] = activeEvents(events);
-const verified = verifiedEvents(events);
-const recent = verified.slice(0, 6);
+const pages = await getCasePages();
+const [next, ...otherOpen] = openCases(pages);
+const closed = closedCases(pages);
+const recent = closed.slice(0, 6);
+
+const rule = (h: string) => HAZARD_RULES.find((r) => r.hazard === h)!;
+const fmt = (h: string) => formatNumber(rule(h).value);
 ---
 
 <BaseLayout title="Καιρός Θεσσαλονίκης" wide>
@@ -39,10 +43,12 @@ const recent = verified.slice(0, 6);
     {
       latest ? (
         <>
-          <ForecastStrip days={nextDays} />
+          <ForecastStrip days={nextDays} showHazards />
           <p class="note">
             Κάθε λωρίδα πηγαίνει από τη χαμηλότερη ως την ψηλότερη τιμή των ECMWF, GFS και ICON. Όσο πιο φαρδιά, τόσο
-            περισσότερο διαφωνούν τα μοντέλα.
+            περισσότερο διαφωνούν τα μοντέλα. Επεισόδιο ανοίγει όταν τουλάχιστον {MIN_MODELS} από τα 3 μοντέλα δίνουν
+            βροχή από {fmt("rain")} mm, ριπές από {fmt("wind")} km/h, ελάχιστη ως {fmt("cold")} °C ή μέγιστη από{" "}
+            {fmt("heat")} °C.
           </p>
         </>
       ) : (
@@ -56,31 +62,31 @@ const recent = verified.slice(0, 6);
     {
       next ? (
         <div class="active">
-          <EventCard event={next} lead />
-          {otherActive.length > 0 && (
+          <CaseCard page={next} lead />
+          {otherOpen.length > 0 && (
             <div class="card-grid">
-              {otherActive.map((e) => (
-                <EventCard event={e} />
+              {otherOpen.map((p) => (
+                <CaseCard page={p} />
               ))}
             </div>
           )}
         </div>
       ) : (
-        <p class="empty">Καμία κακοκαιρία στον ορίζοντα. Όταν τα μοντέλα δείξουν κάτι, θα ανοίξει εδώ νέο επεισόδιο.</p>
+        <p class="empty">Καμία κακοκαιρία στις επόμενες 4 μέρες. Όταν τα μοντέλα δείξουν κάτι, θα ανοίξει εδώ νέο επεισόδιο.</p>
       )
     }
   </section>
 
   <section aria-labelledby="recent-title">
     <div class="section-head">
-      <h2 id="recent-title">Πρόσφατοι απολογισμοί</h2>
-      {verified.length > 0 && <a href="/archive">Όλο το αρχείο</a>}
+      <h2 id="recent-title">Πρόσφατα στο αρχείο</h2>
+      {closed.length > 0 && <a href="/archive">Όλο το αρχείο</a>}
     </div>
     {
       recent.length ? (
         <div class="card-grid">
-          {recent.map((e) => (
-            <EventCard event={e} />
+          {recent.map((p) => (
+            <CaseCard page={p} />
           ))}
         </div>
       ) : (
