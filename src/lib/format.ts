@@ -1,0 +1,30 @@
+const TZ = "Europe/Athens";
+
+const dateFmt = new Intl.DateTimeFormat("el-GR", {
+  timeZone: TZ,
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+});
+
+const dateTimeFmt = new Intl.DateTimeFormat("el-GR", {
+  timeZone: TZ,
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+export const formatDate = (d: Date) => dateFmt.format(d);
+export const formatDateTime = (d: Date) => dateTimeFmt.format(d);
+
+/** "Σάβ 7 Δεκ, 06:00 → Κυρ 8 Δεκ, 12:00" */
+export const formatWindow = (w: { start: Date; end: Date }) =>
+  `${formatDateTime(w.start)} → ${formatDateTime(w.end)}`;
+
+export const formatRange = (r: readonly [number, number], unit: string) =>
+  r[0] === r[1] ? `${r[0]} ${unit}` : `${r[0]}–${r[1]} ${unit}`;
+
+export const yearOf = (d: Date) => Number(new Intl.DateTimeFormat("en", { timeZone: TZ, year: "numeric" }).format(d));

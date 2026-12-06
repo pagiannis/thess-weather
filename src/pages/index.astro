@@ -1,0 +1,123 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import EventCard from "@/components/EventCard.astro";
+import { getEvents, activeEvents, verifiedEvents } from "@/lib/events";
+import { buildScorecard } from "@/lib/scoring";
+
+const events = await getEvents();
+const [next, ...otherActive] = activeEvents(events);
+const verified = verifiedEvents(events);
+const recent = verified.slice(0, 6);
+const card = buildScorecard(verified);
+---
+
+<BaseLayout title="Καιρός Θεσσαλονίκης" wide>
+  <section class="intro">
+    <h1>Κακοκαιρίες στη Θεσσαλονίκη</h1>
+    <p class="lede">
+      Γράφω την πρόγνωση πριν έρθει η κακοκαιρία και τη μέτρηση αφού περάσει. Η μπάρα σε κάθε κάρτα δείχνει το εύρος
+      που είχα προβλέψει. Η γραμμή πάνω της δείχνει τι μετρήθηκε τελικά.
+    </p>
+    {
+      card.score !== null && (
+        <p class="score">
+          Μέχρι τώρα πέτυχα το <strong>{Math.round(card.score * 100)}%</strong> σε {card.total}{" "}
+          {card.total === 1 ? "κλεισμένο επεισόδιο" : "κλεισμένα επεισόδια"}. <a href="/scorecard">Δες την ευστοχία</a>
+        </p>
+      )
+    }
+  </section>
+
+  <section aria-labelledby="active-title">
+    <h2 id="active-title">Ανοιχτά επεισόδια</h2>
+    {
+      next ? (
+        <div class="active">
+          <EventCard event={next} lead />
+          {otherActive.length > 0 && (
+            <div class="card-grid">
+              {otherActive.map((e) => (
+                <EventCard event={e} />
+              ))}
+            </div>
+          )}
+        </div>
+      ) : (
+        <p class="empty">Καμία κακοκαιρία στον ορίζοντα. Όταν τα μοντέλα δείξουν κάτι, θα ανοίξει εδώ νέο επεισόδιο.</p>
+      )
+    }
+  </section>
+
+  <section aria-labelledby="recent-title">
+    <div class="section-head">
+      <h2 id="recent-title">Πρόσφατοι απολογισμοί</h2>
+      {verified.length > 0 && <a href="/archive">Όλο το αρχείο</a>}
+    </div>
+    {
+      recent.length ? (
+        <div class="card-grid">
+          {recent.map((e) => (
+            <EventCard event={e} />
+          ))}
+        </div>
+      ) : (
+        <p class="empty">Δεν έχει κλείσει ακόμα κανένα επεισόδιο.</p>
+      )
+    }
+  </section>
+</BaseLayout>
+
+<style>
+  .intro {
+    max-width: 62ch;
+    margin-bottom: 2.5rem;
+  }
+  .intro h1 {
+    margin: 0 0 0.75rem;
+    font-size: clamp(2rem, 5vw, 3.05rem);
+    font-variation-settings: "FLAR" 100, "VOLM" 60;
+    font-weight: 780;
+    letter-spacing: -0.02em;
+  }
+  .lede {
+    margin: 0;
+    color: var(--muted);
+    font-size: 1.05rem;
+  }
+  .score {
+    margin: 1rem 0 0;
+  }
+
+  section + section {
+    margin-top: 3rem;
+  }
+  h2 {
+    margin: 0 0 1rem;
+  }
+  .section-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1rem;
+  }
+  .section-head h2 {
+    margin: 0;
+  }
+  .section-head a {
+    white-space: nowrap;
+  }
+
+  .active {
+    display: grid;
+    gap: 1rem;
+  }
+
+  .empty {
+    color: var(--muted);
+    padding: 1.5rem;
+    border: 1px dashed var(--border);
+    border-radius: var(--radius);
+  }
+</style>

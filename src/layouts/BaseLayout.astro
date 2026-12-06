@@ -1,0 +1,111 @@
+---
+import "@/styles/global.css";
+
+interface Props {
+  title: string;
+  description?: string;
+  /** Πλατύτερο layout για σελίδες με grid καρτών. */
+  wide?: boolean;
+}
+
+const { title, wide = false, description = "Ερασιτεχνικό ημερολόγιο κακοκαιριών για τη Θεσσαλονίκη: πρόγνωση πριν, απολογισμός μετά." } =
+  Astro.props;
+const siteName = "Καιρός Θεσσαλονίκης";
+const fullTitle = title === siteName ? title : `${title} · ${siteName}`;
+
+const nav = [
+  { href: "/", label: "Αρχική" },
+  { href: "/archive", label: "Αρχείο" },
+  { href: "/scorecard", label: "Ευστοχία" },
+  { href: "/about", label: "Σχετικά" },
+];
+const path = Astro.url.pathname.replace(/\/$/, "") || "/";
+---
+
+<!doctype html>
+<html lang="el">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <title>{fullTitle}</title>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class:list={["container", "header-inner", { wide }]}>
+        <a class="brand" href="/">⛈️ {siteName}</a>
+        <nav aria-label="Κύρια πλοήγηση">
+          {
+            nav.map((item) => (
+              <a href={item.href} aria-current={path === item.href ? "page" : undefined}>
+                {item.label}
+              </a>
+            ))
+          }
+        </nav>
+      </div>
+    </header>
+
+    <main class:list={["container", { wide }]}>
+      <slot />
+    </main>
+
+    <footer class:list={["container", "site-footer", "muted", { wide }]}>
+      <p class="footer-inner">
+      Ερασιτεχνικές προγνώσεις, όχι επίσημες προειδοποιήσεις. Για αυτές δες την{" "}
+      <a href="https://www.emy.gr" rel="noopener">ΕΜΥ</a> και το{" "}
+      <a href="https://www.civilprotection.gov.gr" rel="noopener">112 / Πολιτική Προστασία</a>.
+      </p>
+    </footer>
+  </body>
+</html>
+
+<style>
+  .site-header {
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    margin-bottom: 2rem;
+  }
+  .header-inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding-top: 0.9rem;
+    padding-bottom: 0.9rem;
+  }
+  .brand {
+    font-weight: 760;
+    font-variation-settings: "FLAR" 100, "VOLM" 40;
+    font-size: 1.1rem;
+    color: var(--text);
+    text-decoration: none;
+  }
+  nav {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+  nav a {
+    color: var(--muted);
+    text-decoration: none;
+  }
+  nav a:hover,
+  nav a[aria-current="page"] {
+    color: var(--text);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .site-footer {
+    margin-top: 4rem;
+    padding-bottom: 2rem;
+    font-size: 0.875rem;
+  }
+  .footer-inner {
+    margin: 0;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--border);
+  }
+</style>

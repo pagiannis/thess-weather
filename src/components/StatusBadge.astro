@@ -1,0 +1,26 @@
+---
+import { STATUS_LABEL, type Status } from "@/lib/labels";
+
+interface Props {
+  status: Status;
+}
+const { status } = Astro.props;
+---
+
+<span class:list={["badge", status]}>{STATUS_LABEL[status]}</span>
+
+<style>
+  .badge {
+    display: inline-block;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    padding: 0.15rem 0.55rem;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .watch { color: var(--watch); background: var(--watch-bg); }
+  .forecast { color: var(--forecast); background: var(--forecast-bg); }
+  .ongoing { color: var(--ongoing); background: var(--ongoing-bg); }
+  .verified { color: var(--verified); background: var(--verified-bg); }
+</style>

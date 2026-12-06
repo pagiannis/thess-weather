@@ -1,0 +1,115 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import { getEvents, verifiedEvents } from "@/lib/events";
+import { buildScorecard } from "@/lib/scoring";
+import { formatDate } from "@/lib/format";
+import { VERDICT_LABEL, type Verdict } from "@/lib/labels";
+
+const verified = verifiedEvents(await getEvents());
+const card = buildScorecard(verified);
+const verdicts = Object.keys(VERDICT_LABEL) as Verdict[];
+---
+
+<BaseLayout title="Ευστοχία" description="Πόσο πέτυχαν οι προγνώσεις μου για τη Θεσσαλονίκη.">
+  <h1>Ευστοχία προγνώσεων</h1>
+
+  {
+    card.score === null ? (
+      <p class="muted">Δεν έχει κλείσει ακόμα κανένα επεισόδιο.</p>
+    ) : (
+      <>
+        <div class="tiles">
+          <div class="card tile">
+            <span class="value">{Math.round(card.score * 100)}%</span>
+            <span class="label">συνολική ευστοχία</span>
+          </div>
+          {verdicts.map((v) => (
+            <div class="card tile">
+              <span class="value">{card.byVerdict[v]}</span>
+              <span class="label">{VERDICT_LABEL[v]}</span>
+            </div>
+          ))}
+        </div>
+        <p class="muted small">
+          Ευστοχία = (επιτυχίες + ½ × μερικές) / σύνολο. Ετυμηγορία βγάζω εγώ σε κάθε απολογισμό. Ο πίνακας από κάτω είναι
+          ο αντικειμενικός έλεγχος.
+        </p>
+
+        {card.metrics.length > 0 && (
+          <section>
+            <h2>Ανά παράμετρο</h2>
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Παράμετρος</th>
+                  <th scope="col">Μέσα στο εύρος</th>
+                  <th scope="col">Μέση απόκλιση</th>
+                </tr>
+              </thead>
+              <tbody>
+                {card.metrics.map((m) => (
+                  <tr>
+                    <th scope="row">{m.label}</th>
+                    <td>
+                      {m.inRange}/{m.compared}
+                    </td>
+                    <td>
+                      {m.meanAbsMiss.toFixed(1)} {m.unit}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+        )}
+
+        <section>
+          <h2>Όλα τα κλεισμένα επεισόδια</h2>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Ημερομηνία</th>
+                <th scope="col">Επεισόδιο</th>
+                <th scope="col">Ετυμηγορία</th>
+              </tr>
+            </thead>
+            <tbody>
+              {verified.map((e) => (
+                <tr>
+                  <td>{formatDate(e.data.window.start)}</td>
+                  <td>
+                    <a href={`/events/${e.id}`}>{e.data.title}</a>
+                  </td>
+                  <td>{VERDICT_LABEL[e.data.outcome!.verdict]}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      </>
+    )
+  }
+</BaseLayout>
+
+<style>
+  .tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 0.75rem;
+  }
+  .tile {
+    display: flex;
+    flex-direction: column;
+  }
+  .value {
+    font-size: 1.75rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .label {
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+  .small { font-size: 0.85rem; }
+  section { margin-top: 2rem; }
+</style>

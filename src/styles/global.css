@@ -1,0 +1,177 @@
+@import "@fontsource-variable/commissioner/full.css";
+
+/*
+  Παλέτα: Θερμαϊκός τον χειμώνα.
+  fog      #E8EDF1  φόντο σελίδας
+  paper    #FAFBFC  επιφάνεια καρτών
+  thermaic #13324A  μελάνι / κάρτες ανοιχτών επεισοδίων
+  slate    #566877  δευτερεύον κείμενο
+  band     #3E8C96  εύρος πρόγνωσης
+  signal   #D99413  μέτρηση εκτός εύρους, προειδοποίηση
+*/
+:root {
+  color-scheme: light dark;
+
+  --bg: #e8edf1;
+  --surface: #fafbfc;
+  --text: #13324a;
+  --muted: #566877;
+  --border: #cfd8df;
+  --accent: #1e5f86;
+
+  --band: #3e8c96;
+  --band-soft: #3e8c9640;
+  --signal: #d99413;
+  --signal-text: #8a5a00;
+  --track: #dbe3e9;
+
+  --storm: #13324a;
+  --storm-text: #eef3f6;
+  --storm-muted: #a9bccb;
+  --storm-track: #2a4a63;
+  --storm-band: #6cc0c9;
+  --storm-signal: #f2b84b;
+
+  --watch: #8a6400;
+  --watch-bg: #fbefc9;
+  --forecast: #1e5f86;
+  --forecast-bg: #dceaf3;
+  --ongoing: #b3261e;
+  --ongoing-bg: #fde4e2;
+  --verified: #2e6b3a;
+  --verified-bg: #e0efe3;
+
+  --radius: 12px;
+  --radius-lead: 20px;
+  --max: 760px;
+  --max-wide: 1080px;
+
+  --step--1: 0.8rem;
+  --step-0: 1rem;
+  --step-1: 1.25rem;
+  --step-2: 1.5625rem;
+  --step-3: 1.953rem;
+  --step-4: 2.441rem;
+
+  font-family: "Commissioner Variable", system-ui, sans-serif;
+  font-weight: 400;
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0d1922;
+    --surface: #13222e;
+    --text: #e4ebf0;
+    --muted: #93a5b3;
+    --border: #253847;
+    --accent: #8cc4e6;
+
+    --band: #5fb3bd;
+    --band-soft: #5fb3bd40;
+    --signal: #f2b84b;
+    --signal-text: #f2b84b;
+    --track: #223441;
+
+    --storm: #1b3447;
+    --storm-text: #eef3f6;
+    --storm-muted: #a2b6c5;
+    --storm-track: #2c4a61;
+    --storm-band: #6cc0c9;
+    --storm-signal: #f2b84b;
+
+    --watch: #f2d26b;
+    --watch-bg: #3a3112;
+    --forecast: #9cc8ea;
+    --forecast-bg: #172d40;
+    --ongoing: #ff9a92;
+    --ongoing-bg: #45201d;
+    --verified: #8fd19b;
+    --verified-bg: #1b3521;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+}
+
+a { color: var(--accent); text-underline-offset: 3px; }
+a:hover { text-decoration-thickness: 2px; }
+
+:focus-visible {
+  outline: 3px solid var(--band);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+h1, h2, h3 {
+  line-height: 1.2;
+  font-weight: 720;
+  font-variation-settings: "FLAR" 60, "VOLM" 30;
+  letter-spacing: -0.01em;
+}
+h1 { font-size: var(--step-4); }
+h2 { font-size: var(--step-2); }
+h3 { font-size: var(--step-1); }
+
+.container {
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: 0 1.25rem;
+}
+.container.wide { max-width: var(--max-wide); }
+
+.muted { color: var(--muted); }
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.1rem 1.25rem;
+}
+
+.stack > * + * { margin-top: 0.9rem; }
+
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 1rem;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+th, td {
+  text-align: left;
+  padding: 0.55rem 0.6rem;
+  border-bottom: 1px solid var(--border);
+}
+th { font-weight: 600; color: var(--muted); font-size: 0.9rem; }
+
+blockquote {
+  margin: 1rem 0;
+  padding: 0.6rem 1rem;
+  border-left: 4px solid var(--watch);
+  background: var(--watch-bg);
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+blockquote p { margin: 0; }
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}

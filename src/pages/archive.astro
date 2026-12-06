@@ -1,0 +1,99 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import EventCard from "@/components/EventCard.astro";
+import { getEvents } from "@/lib/events";
+import { yearOf } from "@/lib/format";
+import { HAZARD_LABEL, type Hazard } from "@/lib/labels";
+
+const events = await getEvents();
+
+const byYear = new Map<number, typeof events>();
+for (const e of events) {
+  const y = yearOf(e.data.window.start);
+  byYear.set(y, [...(byYear.get(y) ?? []), e]);
+}
+
+const usedHazards = [...new Set(events.flatMap((e) => e.data.hazards))] as Hazard[];
+---
+
+<BaseLayout title="Αρχείο" wide>
+  <h1>Αρχείο επεισοδίων</h1>
+
+  {
+    usedHazards.length > 1 && (
+      <div class="filters" role="group" aria-label="Φίλτρο ανά φαινόμενο">
+        <button type="button" data-hazard="all" aria-pressed="true">
+          Όλα
+        </button>
+        {usedHazards.map((h) => (
+          <button type="button" data-hazard={h} aria-pressed="false">
+            {HAZARD_LABEL[h].icon} {HAZARD_LABEL[h].label}
+          </button>
+        ))}
+      </div>
+    )
+  }
+
+  {
+    [...byYear.entries()].map(([year, list]) => (
+      <section class="year" data-year-section>
+        <h2>{year}</h2>
+        <div class="card-grid">
+          {list.map((e) => (
+            <div class="cell" data-hazards={e.data.hazards.join(" ")}>
+              <EventCard event={e} />
+            </div>
+          ))}
+        </div>
+      </section>
+    ))
+  }
+
+  {events.length === 0 && <p class="muted">Δεν υπάρχουν ακόμα επεισόδια.</p>}
+</BaseLayout>
+
+<script>
+  const buttons = document.querySelectorAll<HTMLButtonElement>("[data-hazard]");
+  const items = document.querySelectorAll<HTMLElement>("[data-hazards]");
+  const sections = document.querySelectorAll<HTMLElement>("[data-year-section]");
+
+  buttons.forEach((btn) =>
+    btn.addEventListener("click", () => {
+      const hazard = btn.dataset.hazard!;
+      buttons.forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+      items.forEach((el) => {
+        el.hidden = hazard !== "all" && !el.dataset.hazards!.split(" ").includes(hazard);
+      });
+      sections.forEach((s) => {
+        s.hidden = !s.querySelector("[data-hazards]:not([hidden])");
+      });
+    }),
+  );
+</script>
+
+<style>
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 1.5rem;
+  }
+  .filters button {
+    font: inherit;
+    font-size: 0.875rem;
+    padding: 0.3rem 0.75rem;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    cursor: pointer;
+  }
+  .filters button[aria-pressed="true"] {
+    background: var(--text);
+    color: var(--bg);
+    border-color: var(--text);
+  }
+  .year + .year { margin-top: 2rem; }
+  .cell { display: grid; }
+  .cell[hidden] { display: none; }
+</style>

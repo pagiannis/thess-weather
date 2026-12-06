@@ -1,0 +1,225 @@
+---
+import RangeGauge from "./RangeGauge.astro";
+import { formatWindow } from "@/lib/format";
+import { HAZARD_LABEL, STATUS_LABEL, VERDICT_LABEL } from "@/lib/labels";
+import { compareMetrics } from "@/lib/scoring";
+import type { WeatherEvent } from "@/lib/events";
+
+interface Props {
+  event: WeatherEvent;
+  /** Η μεγάλη κάρτα για το πιο κοντινό ανοιχτό επεισόδιο. */
+  lead?: boolean;
+}
+
+const { event, lead = false } = Astro.props;
+const { title, summary, status, window, hazards, outcome, draft } = event.data;
+
+const open = status !== "verified";
+const tone = open ? "storm" : "light";
+
+const gauges = compareMetrics(event).filter((r) => r.forecast !== undefined);
+const shownGauges = lead ? gauges : gauges.slice(0, 2);
+
+const hazardText = hazards
+  .map((h, i) => (i === 0 ? HAZARD_LABEL[h].label : HAZARD_LABEL[h].label.toLocaleLowerCase("el")))
+  .join(", ");
+---
+
+<article class:list={["event-card", tone, { lead }]}>
+  <p class="status">
+    {
+      open ? (
+        <>
+          <span class:list={["status-name", status]}>{STATUS_LABEL[status]}</span>
+          <span
+            class="rel"
+            data-start={window.start.toISOString()}
+            data-end={window.end.toISOString()}
+          />
+        </>
+      ) : (
+        <span class:list={["verdict", outcome!.verdict]}>{VERDICT_LABEL[outcome!.verdict]}</span>
+      )
+    }
+    {draft && <span class="draft">πρόχειρο</span>}
+  </p>
+
+  <h3><a href={`/events/${event.id}`}>{title}</a></h3>
+  <p class="when">{formatWindow(window)}</p>
+
+  {lead && summary && <p class="summary">{summary}</p>}
+
+  {
+    shownGauges.length > 0 && (
+      <div class="gauges">
+        {shownGauges.map((g) => (
+          <RangeGauge label={g.label} unit={g.unit} range={g.forecast!} actual={g.actual} tone={tone} />
+        ))}
+      </div>
+    )
+  }
+
+  <p class="hazards">{hazardText}</p>
+</article>
+
+<script>
+  // Σχετικός χρόνος ("ξεκινά σε 3 μέρες") υπολογίζεται στον browser, ώστε να μην παλιώνει το static build.
+  const TZ = "Europe/Athens";
+  const dayIndex = (d: Date) => {
+    const [y, m, day] = new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(d).split("-").map(Number);
+    return Date.UTC(y, m - 1, day) / 86_400_000;
+  };
+
+  const now = new Date();
+  document.querySelectorAll<HTMLElement>(".event-card .rel").forEach((el) => {
+    const start = new Date(el.dataset.start!);
+    const end = new Date(el.dataset.end!);
+    let text: string;
+    if (now > end) text = "το παράθυρο έκλεισε";
+    else if (now >= start) text = "σε εξέλιξη τώρα";
+    else {
+      const days = dayIndex(start) - dayIndex(now);
+      text = days === 0 ? "ξεκινά σήμερα" : days === 1 ? "ξεκινά αύριο" : `ξεκινά σε ${days} μέρες`;
+    }
+    el.textContent = `, ${text}`;
+  });
+</script>
+
+<style>
+  .event-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    padding: 1.15rem 1.25rem 1.1rem;
+    border-radius: var(--radius);
+  }
+  .event-card > * {
+    margin: 0;
+  }
+
+  /* Ανοιχτό επεισόδιο: σκούρο, σαν ουρανός πριν την καταιγίδα. */
+  .storm {
+    background: var(--storm);
+    color: var(--storm-text);
+  }
+  /* Κλεισμένο επεισόδιο: ήρεμο, ανοιχτό. */
+  .light {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+
+  .lead {
+    border-radius: var(--radius-lead);
+    padding: clamp(1.4rem, 3vw, 2.25rem);
+    gap: 0.8rem;
+  }
+  .lead h3 {
+    font-size: var(--step-3);
+    max-width: 22ch;
+  }
+  .lead .gauges {
+    gap: 1.1rem;
+    margin-top: 0.4rem;
+  }
+  /* Σε φαρδιές οθόνες: κείμενο αριστερά, μπάρες δεξιά. */
+  @media (min-width: 820px) {
+    .lead {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      column-gap: clamp(2rem, 5vw, 4rem);
+      row-gap: 0.8rem;
+      align-content: start;
+    }
+    .lead > :not(.gauges) {
+      grid-column: 1;
+    }
+    .lead .gauges {
+      grid-column: 2;
+      grid-row: 1 / span 6;
+      align-self: center;
+      margin-top: 0;
+      padding-left: clamp(2rem, 5vw, 4rem);
+      margin-left: calc(-1 * clamp(2rem, 5vw, 4rem) / 2);
+      border-left: 1px solid var(--storm-track);
+    }
+  }
+
+  .status {
+    font-size: var(--step--1);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 0.5rem;
+  }
+  .storm .status { color: var(--storm-muted); }
+  .status-name {
+    font-weight: 650;
+  }
+  .storm .status-name { color: var(--storm-signal); }
+  .rel { margin-left: -0.5rem; }
+
+  .verdict { font-weight: 650; }
+  .verdict.hit { color: var(--verified); }
+  .verdict.partial { color: var(--signal-text); }
+  .verdict.miss,
+  .verdict.overforecast { color: var(--ongoing); }
+
+  .draft {
+    border: 1px dashed currentColor;
+    border-radius: 4px;
+    padding: 0 0.35rem;
+  }
+
+  h3 {
+    font-size: var(--step-1);
+  }
+  h3 a {
+    color: inherit;
+    text-decoration: none;
+  }
+  /* Όλη η κάρτα είναι clickable, με ένα μόνο link για screen readers. */
+  h3 a::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+  .event-card:hover h3 a {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+  }
+  h3 a:focus-visible {
+    outline: none;
+  }
+  .event-card:has(h3 a:focus-visible) {
+    outline: 3px solid var(--band);
+    outline-offset: 3px;
+  }
+
+  .when {
+    font-size: var(--step--1);
+  }
+  .storm .when { color: var(--storm-muted); }
+  .light .when { color: var(--muted); }
+
+  .summary {
+    max-width: 60ch;
+    color: var(--storm-text);
+  }
+
+  .gauges {
+    display: grid;
+    gap: 0.75rem;
+    margin-top: 0.2rem;
+  }
+
+  .hazards {
+    margin-top: auto !important;
+    padding-top: 0.4rem;
+    font-size: var(--step--1);
+  }
+  .storm .hazards { color: var(--storm-muted); }
+  .light .hazards { color: var(--muted); }
+</style>
