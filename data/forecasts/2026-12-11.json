@@ -1,0 +1,114 @@
+{
+  "issuedAt": "2026-12-11T01:28:58+02:00",
+  "location": {
+    "name": "Θεσσαλονίκη, κέντρο",
+    "lat": 40.64,
+    "lon": 22.94
+  },
+  "source": {
+    "name": "Open-Meteo",
+    "models": {
+      "ecmwf": "ecmwf_ifs",
+      "gfs": "gfs_seamless",
+      "icon": "icon_seamless"
+    }
+  },
+  "days": [
+    {
+      "date": "2026-12-12",
+      "leadDays": 1,
+      "models": {
+        "ecmwf": {
+          "rainMm": 1,
+          "maxGustKmh": 58.3,
+          "minTempC": 2.2,
+          "maxTempC": 8.1
+        },
+        "gfs": {
+          "rainMm": 1.6,
+          "maxGustKmh": 48.6,
+          "minTempC": 4.1,
+          "maxTempC": 7.8
+        },
+        "icon": {
+          "rainMm": 4.8,
+          "maxGustKmh": 75.6,
+          "minTempC": 3.9,
+          "maxTempC": 6.7
+        }
+      }
+    },
+    {
+      "date": "2026-12-13",
+      "leadDays": 2,
+      "models": {
+        "ecmwf": {
+          "rainMm": 0,
+          "maxGustKmh": 43.9,
+          "minTempC": 0.1,
+          "maxTempC": 7.9
+        },
+        "gfs": {
+          "rainMm": 0,
+          "maxGustKmh": 42.5,
+          "minTempC": 2.9,
+          "maxTempC": 7.3
+        },
+        "icon": {
+          "rainMm": 0,
+          "maxGustKmh": 60.5,
+          "minTempC": 1,
+          "maxTempC": 8.4
+        }
+      }
+    },
+    {
+      "date": "2026-12-14",
+      "leadDays": 3,
+      "models": {
+        "ecmwf": {
+          "rainMm": 0,
+          "maxGustKmh": 20.2,
+          "minTempC": -1,
+          "maxTempC": 9.2
+        },
+        "gfs": {
+          "rainMm": 0.2,
+          "maxGustKmh": 9,
+          "minTempC": 4.3,
+          "maxTempC": 8.9
+        },
+        "icon": {
+          "rainMm": 0.6,
+          "maxGustKmh": 17.3,
+          "minTempC": 0.1,
+          "maxTempC": 8.7
+        }
+      }
+    },
+    {
+      "date": "2026-12-15",
+      "leadDays": 4,
+      "models": {
+        "ecmwf": {
+          "rainMm": 0,
+          "maxGustKmh": 57.2,
+          "minTempC": 0.5,
+          "maxTempC": 7.2
+        },
+        "gfs": {
+          "rainMm": 8.8,
+          "maxGustKmh": 45.4,
+          "minTempC": 4.7,
+          "maxTempC": 8.8
+        },
+        "icon": {
+          "rainMm": 0,
+          "maxGustKmh": 85,
+          "minTempC": 3.2,
+          "maxTempC": 7.7
+        }
+      }
+    }
+  ]
+}
